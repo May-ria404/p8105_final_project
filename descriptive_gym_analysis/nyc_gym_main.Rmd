@@ -5,28 +5,47 @@ date: "2026-11-19"
 output: github_document
 ---
 
+```{r setup, include=FALSE}
+knitr::opts_knit$set(root.dir = "..")
+```
+
 ```{r}
 library(tidyverse)
 library(jsonlite)
 ```
 
-Data cleaning: OSM fitness facilities
+## Data cleaning: OSM fitness facilities
 ```{r}
 data = fromJSON("data_import/nyc_fitness_facilities_main.json") # Extract the elements from the orginal JSON data
 
 gym_data = data[["elements"]]|>
   unnest_wider(tags, names_sep = "_")|>
-  unnest_wider(center, names_sep = "_")|> # expand the nested tags and center columns into separate columns
+  unnest_wider(center, names_sep = "_")# expand the nested tags and center columns into separate columns
+
+unnamed_no_sport <- gym_data |>
+  filter(
+    (is.na(tags_name) | tags_name == ""),
+    (is.na(tags_sport) | tags_sport == "")
+  ) # identify records with missing name or sport information
+
+# search for these locations on OpenStreetMap and Google Maps to verify their purpose
+
+exclude_ids = c(2555126598,
+                2863260454,
+                7093921940,
+                7177579536,
+                9668871087,
+                13101010260) # exclude records identified as shops, restaurants, or other unrelated businesses
+
+gym_clean = gym_data |>
+  filter(!id %in% exclude_ids)|>
   select(type,
          id,
          lat,
          lon,
          center_lat,
          center_lon,
-         `tags_addr:city`,
-         `tags_addr:postcode`,
          tags_name,
-         tags_opening_hours,
          tags_leisure,
          tags_sport
          )|> # select relavant variables
@@ -34,14 +53,20 @@ gym_data = data[["elements"]]|>
   rename_with(~ str_remove(.x, "^addr:")) # Rename columns to remove the "tags_" and "addr:" prefixes
 ```
 
-
 ```{r}
-gym_data = gym_data|>
+gym_clean = gym_clean|>
   mutate(
     lat = coalesce(lat, center_lat),
     lon = coalesce(lon, center_lon)
-  ) 
+  )|>
+  select(-center_lat, -center_lon)
 # Nodes have their own latitude and longitude
 # For ways and relations, use the center coordinates (center_lat and center_lon) to represent their locations
 ```
 
+
+```{r,eval=FALSE}
+saveRDS(gym_clean, "descriptive_gym_analysis/gym_clean.rds")
+```
+
+## Commercial vs noncommercial
