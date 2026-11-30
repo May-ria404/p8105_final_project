@@ -5,6 +5,8 @@ output:
   html_document:
     toc: TRUE
     toc_float: TRUE
+  github_document:
+    html_preview: FALSE
 ---
 
 ```{r setup, include=FALSE}
