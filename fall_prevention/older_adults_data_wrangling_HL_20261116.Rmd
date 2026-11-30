@@ -1,7 +1,10 @@
 ---
 title: "Fall Prevention and Fitness Resources in NYC"
 author: "Hongtong Lin"
-output: html_document
+output: 
+  html_document:
+    toc: TRUE
+    toc_float: TRUE
 ---
 
 ```{r setup, include=FALSE}
@@ -13,7 +16,7 @@ library(here)
 library(scales)
 ```
   
-## fall data exploration  
+## Fall hospitalization data   
 
 
 ```{r fall data exploration, message = FALSE}
@@ -180,5 +183,153 @@ boro_trend |>
     panel.grid.minor   = element_blank(),
     legend.position    = "right"
   )
+```
+
+
+## NYC Aging All Contracted Providers data: give me senior center data only with a real cd code  
+
+### check raw data  
+
+```{r aging data check, message = FALSE}
+aging_df <- 
+  read_csv(here("data_import", 
+                "fall_prevention",
+                "Department_for_the_Aging_(NYC_Aging)_-_All_Contracted_Providers_20261116.csv")) |> 
+  janitor::clean_names()
+
+dim(aging_df)
+names(aging_df)
+count(aging_df, provider_type, sort = TRUE)
+glimpse(aging_df)
+```
+
+### tidy up data  
+
+```{r }
+center_df <- 
+  aging_df |> 
+  filter(str_detect(provider_type, "OLDER ADULT CENTER | RETIREMENT COMMUNITY")) |> 
+  mutate(site_type = 
+    if_else(
+      str_detect(provider_type, "OLDER ADULT"), "older_adult_center",
+      "norc"
+    )
+  )
+
+count(center_df, site_type)
+
+sum(is.na(center_df$bin)) # only 2 missing, so BIN can be taken as the key
+
+```
+
+### filter out distinct physical sites  
+
+```{r find distinct sites}
+
+# NYC uses these placeholder BINs when the real building number is unknown
+placeholder_bins <- c(1000000, 2000000, 3000000, 4000000, 5000000)
+
+# handle these missing values
+center_df <- 
+  center_df |>
+  mutate(bin_clean = if_else(bin %in% placeholder_bins, NA, bin))
+
+# check sites with no real Bin
+center_df |>
+  filter(is.na(bin_clean)) |>
+  select(site_type, program_name, program_address, borough, bin) 
+
+# show me the duplicated sites: 6 rows, 3 sites in total
+center_df |>
+  filter(!is.na(bin_clean)) |>
+  group_by(site_type, bin_clean) |>
+  filter(n() > 1) |>
+  select(site_type, bin_clean, program_name, program_address) |>
+  arrange(bin_clean) # sorts by BIN
+
+# show me only the distinctive sites
+center_df <- 
+  bind_rows(
+    center_df |>
+      filter(!is.na(bin_clean)) |>
+      distinct(site_type, bin_clean, .keep_all = TRUE),
+    center_df |>
+      filter(is.na(bin_clean))
+)
+
+count(center_df, site_type)
+```
+
+### check district codes really match the real districts  
+
+```{r check district codes before combining}
+
+# what codes are there in this data set 
+center_df |>
+  count(community_board) |>
+  print(n = Inf)
+
+# which centers would fail to match a real district?  
+center_df |>
+  filter(is.na(community_board) | !community_board %in% fall_cd$boro_cd) |>
+  select(site_type, program_name, program_address, borough, community_board)
+
+# from NYC Boundaries Map, find the real CD code for these two sites
+center_df <- 
+  center_df |>
+  mutate(community_board = case_when(
+    program_name == "New Dorp Beach OAC"         ~ 502,  # Staten Island 2
+    program_name == "RAICES Astoria Social Club" ~ 401,  # Queens 1
+    .default = community_board                           # every other row keeps its original code
+  ))
+```
+  
+### Attach site data to the falls data  
+
+```{r}
+# convert to a reading friendly table
+center_counts <- 
+  center_df |>
+  count(community_board, site_type) |>
+  pivot_wider(
+    names_from = site_type, 
+    values_from = n,
+    names_prefix = "n_", values_fill = 0) |>
+  rename(boro_cd = community_board)
+
+# left join to the fall_cd data 
+cd_df <- 
+  fall_cd |>
+  left_join(center_counts, by = "boro_cd") |>
+  
+  # anonymous function to replace any x with NA value to 0
+  mutate(across(starts_with("n_"), \(x) replace_na(x, 0))) 
+```
+
+## Merged table analysis  
+
+### turn counts into rates
+
+```{r turn counts into rates}
+cd_df <- 
+  cd_df |>
+  mutate(
+    oac_per_10k      = n_older_adult_center / pop65 * 1e4,
+    oac_norc_per_10k = (n_older_adult_center + n_norc) / pop65 * 1e4,
+    cd_label = str_c(cd_name, ", ", borough)
+  ) |> 
+  relocate(cd_label)
+```
+  
+### flag YMCA/JCC gyms that might be counted twice in OpenStreetMap data  
+
+```{r find ymca and jcc centers}
+center_df <- 
+  center_df |>
+  mutate(ymca_jcc = str_detect(str_c(program_name, " ", sponsor_name),
+                               regex("YMCA|Y\\.M\\.C\\.A|JCC|Jewish Community",
+                                     ignore_case = TRUE)))
+
+count(center_df, ymca_jcc)
 ```
 
