@@ -95,15 +95,15 @@ age_data = age_data|>
       clean_name == "total" ~ "total",
       clean_name == "total_male" ~ "total_male",
       clean_name == "total_female" ~ "total_female",
-      grepl("^total_male_(under_5|5_to_9|10_to_14|15_to_17)", clean_name) ~ "total_male_under_18",
-      grepl("total_male_(18_and_19|20_years|21_years|22_to_24|25_to_29|30_to_34)", clean_name) ~ "total_male_18_to_34_years",
-      grepl("total_male_(35_to_39|40_to_44|45_to_49|50_to_54|55_to_59|60_and_61|62_to_64)", clean_name) ~ "total_male_35_to_64_years",
-      grepl("total_male_(65_and_66|67_to_69|70_to_74|75_to_79|80_to_84|85_years)", clean_name) ~ "total_male_65_and_over",
+      str_detect(clean_name, "^total_male_(under_5|5_to_9|10_to_14|15_to_17)") ~ "total_male_under_18",
+      str_detect(clean_name, "total_male_(18_and_19|20_years|21_years|22_to_24|25_to_29|30_to_34)") ~ "total_male_18_to_34_years",
+      str_detect(clean_name, "total_male_(35_to_39|40_to_44|45_to_49|50_to_54|55_to_59|60_and_61|62_to_64)") ~ "total_male_35_to_64_years",
+      str_detect(clean_name, "total_male_(65_and_66|67_to_69|70_to_74|75_to_79|80_to_84|85_years)") ~ "total_male_65_and_over",
       
-      grepl("^total_female_(under_5|5_to_9|10_to_14|15_to_17)", clean_name) ~ "total_female_under_18",
-      grepl("total_female_(18_and_19|20_years|21_years|22_to_24|25_to_29|30_to_34)", clean_name) ~ "total_female_18_to_34_years",
-      grepl("total_female_(35_to_39|40_to_44|45_to_49|50_to_54|55_to_59|60_and_61|62_to_64)", clean_name) ~ "total_female_35_to_64_years",
-      grepl("total_female_(65_and_66|67_to_69|70_to_74|75_to_79|80_to_84|85_years)", clean_name) ~ "total_female_65_and_over",
+      str_detect(clean_name, "^total_female_(under_5|5_to_9|10_to_14|15_to_17)") ~ "total_female_under_18",
+      str_detect(clean_name, "total_female_(18_and_19|20_years|21_years|22_to_24|25_to_29|30_to_34)") ~ "total_female_18_to_34_years",
+      str_detect(clean_name, "total_female_(35_to_39|40_to_44|45_to_49|50_to_54|55_to_59|60_and_61|62_to_64)" ) ~ "total_female_35_to_64_years",
+      str_detect(clean_name, "total_female_(65_and_66|67_to_69|70_to_74|75_to_79|80_to_84|85_years)") ~ "total_female_65_and_over",
       
       TRUE ~ NA_character_
     )
