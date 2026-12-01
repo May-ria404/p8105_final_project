@@ -96,6 +96,37 @@ conditionalPanel("input.period != '0'",
   sliderInput("frequency", "Visits per week", min = 1, max = 7, value = 4))
 ```
 
+### Matching gyms
+
+```{r results, echo=FALSE}
+renderTable({
+  depart = as.numeric(input$depart)
+  home = as.numeric(input$home)
+  validate(need(home > depart, "Choose a return time after departure."),
+           need(isTRUE(input$workout > 0), "Enter a positive workout length."))
+
+  matches = find_gyms(
+    weekday = input$weekday, depart = depart, home_by = home,
+    workout = input$workout, needs = as.character(input$needs),
+    months = as.numeric(input$period), visits_week = input$frequency
+  )
+
+  validate(need(nrow(matches) > 0, "No matches. Try leaving earlier or removing a facility."))
+  matches |>
+    transmute(Gym = gym, `One way (min)` = one_way,
+              `Route (km)` = estimated_route_km,
+              Workout = paste(clock_time(start), clock_time(finish), sep = " to "),
+              `Home by` = clock_time(back),
+              `Estimated cost` = sprintf("$%.2f", cost),
+              `Total commute (h)` = travel_hours)
+}, digits = 1, striped = TRUE)
 ```
+
+A facility qualifies when we have branch-level evidence for it. Building hours are used for the time check. Basketball open-play sessions have their own schedules.
+
+Costs use a November 22, 2026 membership snapshot and include known minimum commitments and estimated transit fares. We assume $3 per paid ride and six minutes of waiting each way. The four-week example assumes 16 visits at four visits per week. Route times and distances are estimates.
+
+```
+
 
 
