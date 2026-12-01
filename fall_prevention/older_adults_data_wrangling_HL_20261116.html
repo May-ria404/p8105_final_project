@@ -1603,6 +1603,11 @@ fall_cd |&gt;
 ##   spearman
 ##      &lt;dbl&gt;
 ## 1    0.986</code></pre>
+<pre class="r"><code>write_csv(fall_cd,
+          here(&quot;data_import&quot;, 
+                &quot;fall_prevention&quot;,
+                &quot;processed&quot;,
+                &quot;fall_data_cd_2019to2023.csv&quot;))</code></pre>
 </div>
 <div id="polish-the-final-plot" class="section level3">
 <h3>polish the final plot</h3>
@@ -1975,6 +1980,11 @@ count(center_df, ymca_jcc)</code></pre>
 ##   &lt;lgl&gt;    &lt;int&gt;
 ## 1 FALSE      337
 ## 2 TRUE        13</code></pre>
+<pre class="r"><code>write_csv(center_df,
+          here(&quot;data_import&quot;, 
+                &quot;fall_prevention&quot;,
+                &quot;processed&quot;,
+                &quot;older_adult_center_contract.csv&quot;))</code></pre>
 </div>
 </div>
 <div id="park-structures-data" class="section level2">
@@ -2002,6 +2012,107 @@ count(center_df, ymca_jcc)</code></pre>
 ## 
 ## ℹ Use `spec()` to retrieve the full column specification for this data.
 ## ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.</code></pre>
+</div>
+<div id="form-the-shape-of-each-community-district" class="section level3">
+<h3>form the shape of each community district</h3>
+<pre class="r"><code>cd &lt;- 
+  st_read(here(&quot;data_import&quot;, 
+                &quot;fall_prevention&quot;,
+                &quot;Community_Districts_20261201.geojson&quot;)) |&gt; 
+  janitor::clean_names() |&gt; 
+  mutate(boro_cd = as.numeric(boro_cd)) |&gt; 
+  filter(boro_cd %% 100 &lt;= 18) |&gt;
+  st_transform(2263) # convert the shapes from dergees to a flat NYC map</code></pre>
+<pre><code>## Reading layer `Community_Districts_20261201&#39; from data source 
+##   `/Users/cynthialin/Library/Mobile Documents/com~apple~CloudDocs/School/Columbia Mailman/26 fall/Data Science 1/p8105_final_project_hlin/data_import/fall_prevention/Community_Districts_20261201.geojson&#39; 
+##   using driver `GeoJSON&#39;
+## Simple feature collection with 71 features and 7 fields
+## Geometry type: MULTIPOLYGON
+## Dimension:     XY
+## Bounding box:  xmin: -74.25559 ymin: 40.49613 xmax: -73.70001 ymax: 40.91553
+## Geodetic CRS:  WGS 84</code></pre>
+<pre class="r"><code>cd |&gt; slice_head(n =3)</code></pre>
+<pre><code>## Simple feature collection with 3 features and 7 fields
+## Geometry type: MULTIPOLYGON
+## Dimension:     XY
+## Bounding box:  xmin: 980631.2 ymin: 146772 xmax: 1002573 ymax: 243901.5
+## Projected CRS: NAD83 / New York Long Island (ftUS)
+##                 x_id         x_version        x_created_at        x_updated_at
+## 1 row-mwus-cd7i_daxq rv-hkuj.4i7a_gks5 2026-11-02 14:39:57 2026-11-02 14:39:57
+## 2 row-p2mp-s9nm_4cn3 rv-7dqi_h7fj-ynbx 2026-11-02 14:39:57 2026-11-02 14:39:57
+## 3 row-c9uf-kzwy.25nx rv-yhgc.2b9u_y8yw 2026-11-02 14:39:57 2026-11-02 14:39:57
+##   boro_cd    shape_leng    shape_area                       geometry
+## 1     313 65789.3560939 88264690.3446 MULTIPOLYGON (((988770.8 15...
+## 2     105  35288.334228 43790040.2362 MULTIPOLYGON (((991725.2 21...
+## 3     110 35890.2517383 39073776.9725 MULTIPOLYGON (((1002388 243...</code></pre>
+</div>
+<div id="put-each-rec-center-into-the-district-map" class="section level3">
+<h3>put each rec center into the district map</h3>
+<pre class="r"><code>rec_center_cd &lt;- 
+  rec_center |&gt; 
+  st_transform(2263) |&gt;  # again, convert the long/latitude from degrees to a ft measured map
+  st_point_on_surface() |&gt;  # makes sure buildings don&#39;t sit on the boarder line of 2 districts
+  st_join(
+    cd |&gt; select(boro_cd), join = st_nearest_feature # get index of nearest feature
+  )</code></pre>
+<pre><code>## Warning: st_point_on_surface assumes attributes are constant over geometries</code></pre>
+<pre class="r"><code>rec_center_cd</code></pre>
+<pre><code>## Simple feature collection with 37 features and 22 fields
+## Geometry type: POINT
+## Dimension:     XY
+## Bounding box:  xmin: 945572.8 ymin: 151738.1 xmax: 1053290 ymax: 258691.2
+## Projected CRS: NAD83 / New York Long Island (ftUS)
+## # A tibble: 37 × 23
+##    alteration_year        bbl     bin borough public_restroom construction_year
+##  *           &lt;dbl&gt;      &lt;dbl&gt;   &lt;dbl&gt; &lt;chr&gt;   &lt;lgl&gt;                       &lt;dbl&gt;
+##  1            1987 4155600050 4298254 Q       FALSE                        1921
+##  2              NA 3049950026 3427491 B       FALSE                        2025
+##  3              NA 1017190001 1083967 M       FALSE                        1970
+##  4              NA 2039840100 2041875 X       FALSE                          NA
+##  5            1992 1017050001 1085632 M       FALSE                        1936
+##  6              NA 2028720126 2008679 X       FALSE                        1999
+##  7              NA 1001110160 1083358 M       FALSE                        1967
+##  8              NA 2027630001 2109472 X       FALSE                        2001
+##  9              NA 1021060001 1085868 M       FALSE                        1936
+## 10              NA 5019550001 5107273 R       FALSE                        1931
+## # ℹ 27 more rows
+## # ℹ 17 more variables: description &lt;chr&gt;, doitt_id &lt;dbl&gt;, doitt_source &lt;chr&gt;,
+## #   demolition_year &lt;dbl&gt;, gispropnum &lt;chr&gt;, ground_elevation &lt;dbl&gt;,
+## #   height_roof &lt;dbl&gt;, location &lt;chr&gt;, maint_by &lt;chr&gt;, maint_by_spec &lt;chr&gt;,
+## #   omppropid &lt;chr&gt;, parks_district &lt;chr&gt;, system &lt;chr&gt;,
+## #   multipolygon &lt;POINT [US_survey_foot]&gt;, recreation_center &lt;lgl&gt;,
+## #   feature_status &lt;chr&gt;, boro_cd &lt;dbl&gt;</code></pre>
+<pre class="r"><code># --- save rec center sites as separate csv file ---
+
+rec_sites &lt;- rec_center_cd |&gt; st_transform(4326)   # back to lon/lat for mapping
+coords &lt;- st_coordinates(rec_sites)
+
+rec_sites |&gt;
+  st_drop_geometry() |&gt;
+  mutate(lon = coords[, 1], lat = coords[, 2]) |&gt;
+  select(gispropnum, description, borough, boro_cd, lon, lat) |&gt;
+  write_csv(here(&quot;data_import&quot;, &quot;fall_prevention&quot;, &quot;processed&quot;, &quot;rec_centers_sites.csv&quot;))</code></pre>
+</div>
+<div id="count-rec-centers-per-district-and-left-joined-to-the-fall-hospitalization-df-cd_df" class="section level3">
+<h3>count rec centers per district and left joined to the fall
+hospitalization df (cd_df)</h3>
+<pre class="r"><code>rec_center_counts &lt;- rec_center_cd |&gt; 
+  st_drop_geometry() |&gt; 
+  count(boro_cd, name = &quot;n_rec_center&quot;)
+
+fall_rate_rec_count_df &lt;- 
+  cd_df |&gt; 
+  left_join(rec_center_counts, by = &quot;boro_cd&quot;) |&gt;
+  mutate(
+    n_rec_center = replace_na(n_rec_center, 0),
+    rec_per_100k_65 = (n_rec_center / pop65) * 1e5
+  )
+
+write_csv(fall_rate_rec_count_df,
+          here(&quot;data_import&quot;, 
+                &quot;fall_prevention&quot;,
+                &quot;processed&quot;,
+                &quot;fall_hospitalization_rec_center_counts_merged.csv&quot;))</code></pre>
 </div>
 </div>
 
