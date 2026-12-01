@@ -335,3 +335,22 @@ center_df <-
 count(center_df, ymca_jcc)
 ```
 
+
+## Park Structures data  
+
+### check the updated park structures data  
+
+```{r}
+rec_center <- 
+  read_csv(here("data_import", 
+                "fall_prevention",
+                "NYC_Parks_Structures_20261201.csv")) |> 
+  janitor::clean_names() |> 
+  filter(
+    recreation_center == TRUE,
+    feature_status == "Active",
+    is.na(demolition_year)
+  )|>
+  sf::st_as_sf(wkt = "multipolygon", crs = 4326) # turn multipolygon characters into shape geo info using the ordinary longitude/latitude system (crs=4326)
+```
+
