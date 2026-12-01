@@ -16,6 +16,7 @@ library(tidyverse)
 library(ggplot2)
 library(here)
 library(scales)
+library(sf)
 ```
   
 ## Fall hospitalization data   
@@ -103,6 +104,12 @@ fall_cd_nocovid <-
 fall_cd |>
   left_join(fall_cd_nocovid, by = "boro_cd") |>
   summarise(spearman = cor(falls_rate, rate_nocovid, method = "spearman")) 
+
+write_csv(fall_cd,
+          here("data_import", 
+                "fall_prevention",
+                "processed",
+                "fall_data_cd_2019to2023.csv"))
 ```
   
   
@@ -333,6 +340,12 @@ center_df <-
                                      ignore_case = TRUE)))
 
 count(center_df, ymca_jcc)
+
+write_csv(center_df,
+          here("data_import", 
+                "fall_prevention",
+                "processed",
+                "older_adult_center_contract.csv"))
 ```
 
 
@@ -340,7 +353,7 @@ count(center_df, ymca_jcc)
 
 ### check the updated park structures data  
 
-```{r}
+```{r park structures rough check filtered to active rec centers only}
 rec_center <- 
   read_csv(here("data_import", 
                 "fall_prevention",
@@ -352,5 +365,71 @@ rec_center <-
     is.na(demolition_year)
   )|>
   sf::st_as_sf(wkt = "multipolygon", crs = 4326) # turn multipolygon characters into shape geo info using the ordinary longitude/latitude system (crs=4326)
+
+
+```
+  
+### form the shape of each community district  
+
+```{r create community district shapes}
+cd <- 
+  st_read(here("data_import", 
+                "fall_prevention",
+                "Community_Districts_20261201.geojson")) |> 
+  janitor::clean_names() |> 
+  mutate(boro_cd = as.numeric(boro_cd)) |> 
+  filter(boro_cd %% 100 <= 18) |>
+  st_transform(2263) # convert the shapes from dergees to a flat NYC map
+  
+cd |> slice_head(n =3)
+```
+  
+  
+### put each rec center into the district map  
+
+```{r merge the rec_center df to the cd map data}
+
+rec_center_cd <- 
+  rec_center |> 
+  st_transform(2263) |>  # again, convert the long/latitude from degrees to a ft measured map
+  st_point_on_surface() |>  # makes sure buildings don't sit on the boarder line of 2 districts
+  st_join(
+    cd |> select(boro_cd), join = st_nearest_feature # get index of nearest feature
+  )
+  
+rec_center_cd
+
+# --- save rec center sites as separate csv file ---
+
+rec_sites <- rec_center_cd |> st_transform(4326)   # back to lon/lat for mapping
+coords <- st_coordinates(rec_sites)
+
+rec_sites |>
+  st_drop_geometry() |>
+  mutate(lon = coords[, 1], lat = coords[, 2]) |>
+  select(gispropnum, description, borough, boro_cd, lon, lat) |>
+  write_csv(here("data_import", "fall_prevention", "processed", "rec_centers_sites.csv"))
+```
+  
+### count rec centers per district and left joined to the fall hospitalization df (cd_df)
+
+```{r join the rec center counts and the fall hospitalization rate together}
+rec_center_counts <- rec_center_cd |> 
+  st_drop_geometry() |> 
+  count(boro_cd, name = "n_rec_center")
+
+fall_rate_rec_count_df <- 
+  cd_df |> 
+  left_join(rec_center_counts, by = "boro_cd") |>
+  mutate(
+    n_rec_center = replace_na(n_rec_center, 0),
+    rec_per_100k_65 = (n_rec_center / pop65) * 1e5
+  )
+
+write_csv(fall_rate_rec_count_df,
+          here("data_import", 
+                "fall_prevention",
+                "processed",
+                "fall_hospitalization_rec_center_counts_merged.csv"))
 ```
 
