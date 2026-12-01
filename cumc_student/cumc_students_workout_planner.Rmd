@@ -2,13 +2,16 @@
 title: "cumc_students_workout_planner"
 author: "Shiyu KANG"
 date: "2026-11-30"
-output: html_document
+output:
+  flexdashboard::flex_dashboard:
+    orientation: columns
+    vertical_layout: fill
 runtime: shiny
 ---
 
 ## data_importing
 We compare 15 gyms from the perspective of a CUIMC student living at 50 Haven. Choose a training time and the facilities you need to see which gyms fit your plans.
-```{r}
+```{r import-data, include=FALSE}
 library(tidyverse)
 library(shiny)
 
@@ -26,7 +29,7 @@ schedule = hours |>
 ## Estimated Workout Costs and Travel Time
 Costs use a Nov 22, 2026 signup and one or three monthly bills.
 Include known minimum commitments even if training ends earlier.
-```{r}
+```{r calculate-costs, include=FALSE}
 price_visits = function(months = 1, visits_week = 4) {
   visits = if (months == 0) 1 else 4 * months * visits_week
   gyms |>
@@ -51,7 +54,7 @@ price_visits = function(months = 1, visits_week = 4) {
 
 ## Find Gyms That Fit Your Schedule and Training Needs
 Times are minutes after midnight. An early arrival can wait until opening.
-```{r}
+```{r find-gyms, include=FALSE}
 find_gyms = function(weekday = "Sat", depart = 1050, home_by = 1380, workout = 40,
                      needs = character(), months = 1, visits_week = 4) {
   schedule |>
