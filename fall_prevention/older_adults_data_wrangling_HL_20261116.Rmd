@@ -432,4 +432,12 @@ write_csv(fall_rate_rec_count_df,
                 "processed",
                 "fall_hospitalization_rec_center_counts_merged.csv"))
 ```
+  
+  
+## YMCA and JCC  
+
+```{r}
+library(osmdata)
+```
+
 
