@@ -436,8 +436,28 @@ write_csv(fall_rate_rec_count_df,
   
 ## YMCA and JCC  
 
-```{r}
+```{r ymca and jcc raw from osm}
 library(osmdata)
+
+# --- build a nyc bound ---
+nyc_bound <- getbb("New York City, New York")
+
+# --- name pattern for jcc/ymca ---
+center_pattern <- "YMCA|YWHA|JCC|Jewish Community| Y$"
+
+# --- build an Overpass query, request sent to OSM, allow 5 mins to process ---
+# y_raw <- opq(nyc_bound, timeout = 300) |>
+#   add_osm_feature(key = "name", value = center_pattern,
+#                   value_exact = FALSE, match_case = FALSE) |>
+#   osmdata_sf()
+# 
+# saveRDS(y_raw, 
+#         here(
+#           "data_import",
+#           "fall_prevention",
+#           "processed",
+#           "osm_ymca_jcc_raw_20261202.rds")
+# )
 ```
 
 

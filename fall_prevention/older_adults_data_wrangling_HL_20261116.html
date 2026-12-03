@@ -2119,7 +2119,26 @@ write_csv(fall_rate_rec_count_df,
 <h2>YMCA and JCC</h2>
 <pre class="r"><code>library(osmdata)</code></pre>
 <pre><code>## Data (c) OpenStreetMap contributors, ODbL 1.0. https://www.openstreetmap.org/copyright
-## connected to: https://maps.mail.ru/osm/tools/overpass/api/interpreter</code></pre>
+## connected to: https://overpass-api.de/api/interpreter</code></pre>
+<pre class="r"><code># --- build a nyc bound ---
+nyc_bound &lt;- getbb(&quot;New York City, New York&quot;)
+
+# --- name pattern for jcc/ymca ---
+center_pattern &lt;- &quot;YMCA|YWHA|JCC|Jewish Community| Y$&quot;
+
+# --- build an Overpass query, request sent to OSM, allow 5 mins to process ---
+# y_raw &lt;- opq(nyc_bound, timeout = 300) |&gt;
+#   add_osm_feature(key = &quot;name&quot;, value = center_pattern,
+#                   value_exact = FALSE, match_case = FALSE) |&gt;
+#   osmdata_sf()
+# 
+# saveRDS(y_raw, 
+#         here(
+#           &quot;data_import&quot;,
+#           &quot;fall_prevention&quot;,
+#           &quot;processed&quot;,
+#           &quot;osm_ymca_jcc_raw_20261202.rds&quot;)
+# )</code></pre>
 </div>
 
 
