@@ -12,6 +12,7 @@ knitr::opts_knit$set(root.dir = "..")
 ```{r}
 library(tidyverse)
 library(jsonlite)
+library(sf)
 ```
 
 ## Data cleaning: OSM fitness facilities
@@ -69,4 +70,38 @@ gym_clean = gym_clean|>
 saveRDS(gym_clean, "descriptive_gym_analysis/gym_clean.rds")
 ```
 
-## Commercial vs noncommercial
+## Spatial distribution
+```{r}
+tract_geo = readRDS("descriptive_gym_analysis/tract_geo.rds")
+```
+
+Spatially join gym facilities with census tracts
+```{r}
+gym_sf = st_as_sf(gym_clean, 
+                  coords = c("lon","lat"), 
+                  crs = 4326,
+                  remove = F) # Convert gym coordinates into spatial points
+
+st_crs(tract_geo)
+
+tract_geo = st_transform(tract_geo, crs = 4326) # Transform census tract geometry to WGS84
+
+gym_tract = st_join(
+  gym_sf,
+  tract_geo,
+  join = st_within,
+  left = T
+) # Assign each gym facility to its corresponding census tract and NTA
+```
+
+Count gym facilities by neighborhood
+```{r}
+gym_count = gym_tract|>
+  st_drop_geometry()|>
+  group_by(ntaname)|>
+  summarise(
+    n_facilities = n(),
+    .groups = "drop"
+  )
+```
+
