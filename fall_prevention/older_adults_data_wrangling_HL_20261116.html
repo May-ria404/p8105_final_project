@@ -2120,13 +2120,13 @@ write_csv(fall_rate_rec_count_df,
 <pre class="r"><code>library(osmdata)</code></pre>
 <pre><code>## Data (c) OpenStreetMap contributors, ODbL 1.0. https://www.openstreetmap.org/copyright
 ## connected to: https://overpass-api.de/api/interpreter</code></pre>
-<pre class="r"><code># --- build a nyc bound ---
+<pre class="r"><code># --- build a nyc bound --- #
 nyc_bound &lt;- getbb(&quot;New York City, New York&quot;)
 
-# --- name pattern for jcc/ymca ---
+# --- name pattern for jcc/ymca --- #
 center_pattern &lt;- &quot;YMCA|YWHA|JCC|Jewish Community| Y$&quot;
 
-# --- build an Overpass query, request sent to OSM, allow 5 mins to process ---
+# --- build an Overpass query, request sent to OSM, allow 5 mins to process --- #
 # y_raw &lt;- opq(nyc_bound, timeout = 300) |&gt;
 #   add_osm_feature(key = &quot;name&quot;, value = center_pattern,
 #                   value_exact = FALSE, match_case = FALSE) |&gt;
@@ -2139,6 +2139,88 @@ center_pattern &lt;- &quot;YMCA|YWHA|JCC|Jewish Community| Y$&quot;
 #           &quot;processed&quot;,
 #           &quot;osm_ymca_jcc_raw_20261202.rds&quot;)
 # )</code></pre>
+<div id="extract-tables-with-cols-i-need-from-raw-osm-data" class="section level3">
+<h3>Extract tables with cols I need from raw OSM data</h3>
+<pre class="r"><code>y_raw &lt;- readRDS(
+  here(
+    &quot;data_import&quot;,
+    &quot;fall_prevention&quot;,
+    &quot;processed&quot;,
+    &quot;osm_ymca_jcc_raw_20261202.rds&quot;
+  )
+)
+
+cols_kept &lt;- c(&quot;osm_id&quot;, &quot;name&quot;, &quot;amenity&quot;, &quot;leisure&quot;,
+               &quot;building&quot;, &quot;access&quot;, &quot;operator&quot;, &quot;addr:housenumer&quot;, &quot;addr:street&quot;)
+
+# --- create a helper function to clean one table and reduce the shape to a single point --- #
+to_points &lt;- function(x, osm_type){
+  
+  x |&gt; 
+    select(any_of(cols_kept)) |&gt; 
+    st_transform(2263) |&gt; 
+    st_make_valid() |&gt; # make invalid geometry valid
+    st_centroid() |&gt;  # all buildings become a single point
+    mutate(osm_type = osm_type)
+
+}
+
+# --- apply the to_points helper function on three df --- #
+y_merged_tables &lt;- list(
+  y_raw |&gt; pluck(&quot;osm_points&quot;) |&gt; filter(!is.na(name)),
+  y_raw |&gt; pluck(&quot;osm_polygons&quot;) |&gt; filter(!is.na(name)),
+  y_raw |&gt; pluck(&quot;osm_multipolygons&quot;) |&gt; filter(!is.na(name))
+)
+
+y_type &lt;- c(&quot;node&quot;, &quot;way&quot;, &quot;relation&quot;)
+
+y_all &lt;- map2(y_merged_tables, y_type, to_points) |&gt; 
+  bind_rows()</code></pre>
+<pre><code>## Warning: st_centroid assumes attributes are constant over geometries
+## Warning: st_centroid assumes attributes are constant over geometries</code></pre>
+<pre class="r"><code>y_all |&gt;
+  st_drop_geometry() |&gt;
+  select(any_of(c(&quot;osm_type&quot;, &quot;osm_id&quot;, &quot;name&quot;, &quot;amenity&quot;, &quot;leisure&quot;, &quot;building&quot;))) |&gt;
+  arrange(name) |&gt;
+  View()</code></pre>
+</div>
+<div id="keep-places-within-nyc-only.-check-duplicates-and-junk" class="section level3">
+<h3>Keep places within NYC only. Check duplicates and junk</h3>
+<pre class="r"><code># --- transform boundary data to map data --- #
+cd_all &lt;- 
+  st_read(here(&quot;data_import&quot;, &quot;fall_prevention&quot;, &quot;Community_Districts_20261201.geojson&quot;), quiet = TRUE) |&gt; 
+  mutate(boro_cd = as.numeric(boro_cd)) |&gt; 
+  select(boro_cd, geometry) |&gt; 
+  st_transform(2263)
+
+sum(cd_all$boro_cd %% 100 &lt;= 18) # 59 non-airport/park cd</code></pre>
+<pre><code>## [1] 59</code></pre>
+<pre class="r"><code># --- keep places inside NYC --- #
+y_nyc &lt;- y_all |&gt; 
+  st_join(cd_all, join = st_within)
+
+# --- take within ~100m with the same name as duplicates --- #
+neighbors &lt;- st_is_within_distance(y_nyc, y_nyc, dist = 330) # in feet
+
+names_vec &lt;- y_nyc |&gt; pull(name)
+
+y_nyc_clean &lt;- y_nyc |&gt; 
+  mutate(
+   is_repeat = imap_lgl(neighbors, \(row_numb, i){
+     earlier &lt;- row_numb[row_numb &lt; i]
+     names_vec[i] %in% names_vec[earlier]
+   } ) 
+  ) |&gt; 
+  relocate(is_repeat) |&gt; 
+  filter(is_repeat == FALSE)</code></pre>
+</div>
+<div id="keep-only-community-center-and-sportsfitness-centre-in-nyc" class="section level3">
+<h3>keep only community center and sports/fitness centre in nyc</h3>
+<pre class="r"><code>jcc_ymca_final &lt;- y_nyc_clean |&gt; 
+  filter(
+    leisure %in% c(&quot;fitness_centre&quot;, &quot;sports_centre&quot;) | amenity == &quot;community_centre&quot;
+  )</code></pre>
+</div>
 </div>
 
 

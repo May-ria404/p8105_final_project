@@ -17,6 +17,7 @@ library(ggplot2)
 library(here)
 library(scales)
 library(sf)
+library(purrr)
 ```
   
 ## Fall hospitalization data   
@@ -436,16 +437,16 @@ write_csv(fall_rate_rec_count_df,
   
 ## YMCA and JCC  
 
-```{r ymca and jcc raw from osm}
+```{r ymca and jcc raw from osm, save data as an rds file}
 library(osmdata)
 
-# --- build a nyc bound ---
+# --- build a nyc bound --- #
 nyc_bound <- getbb("New York City, New York")
 
-# --- name pattern for jcc/ymca ---
+# --- name pattern for jcc/ymca --- #
 center_pattern <- "YMCA|YWHA|JCC|Jewish Community| Y$"
 
-# --- build an Overpass query, request sent to OSM, allow 5 mins to process ---
+# --- build an Overpass query, request sent to OSM, allow 5 mins to process --- #
 # y_raw <- opq(nyc_bound, timeout = 300) |>
 #   add_osm_feature(key = "name", value = center_pattern,
 #                   value_exact = FALSE, match_case = FALSE) |>
@@ -458,6 +459,95 @@ center_pattern <- "YMCA|YWHA|JCC|Jewish Community| Y$"
 #           "processed",
 #           "osm_ymca_jcc_raw_20261202.rds")
 # )
+```
+  
+### Extract tables with cols I need from raw OSM data
+
+```{r Insepect and tidy OSM data}
+y_raw <- readRDS(
+  here(
+    "data_import",
+    "fall_prevention",
+    "processed",
+    "osm_ymca_jcc_raw_20261202.rds"
+  )
+)
+
+cols_kept <- c("osm_id", "name", "amenity", "leisure",
+               "building", "access", "operator", "addr:housenumer", "addr:street")
+
+# --- create a helper function to clean one table and reduce the shape to a single point --- #
+to_points <- function(x, osm_type){
+  
+  x |> 
+    select(any_of(cols_kept)) |> 
+    st_transform(2263) |> 
+    st_make_valid() |> # make invalid geometry valid
+    st_centroid() |>  # all buildings become a single point
+    mutate(osm_type = osm_type)
+
+}
+
+# --- apply the to_points helper function on three df --- #
+y_merged_tables <- list(
+  y_raw |> pluck("osm_points") |> filter(!is.na(name)),
+  y_raw |> pluck("osm_polygons") |> filter(!is.na(name)),
+  y_raw |> pluck("osm_multipolygons") |> filter(!is.na(name))
+)
+
+y_type <- c("node", "way", "relation")
+
+y_all <- map2(y_merged_tables, y_type, to_points) |> 
+  bind_rows()
+
+y_all |>
+  st_drop_geometry() |>
+  select(any_of(c("osm_type", "osm_id", "name", "amenity", "leisure", "building"))) |>
+  arrange(name) |>
+  View()
+```
+
+### Keep places within NYC only. Check duplicates and junk  
+
+```{r OSM JCC/YMCA data: check duplicates}
+# --- transform boundary data to map data --- #
+cd_all <- 
+  st_read(here("data_import", "fall_prevention", "Community_Districts_20261201.geojson"), quiet = TRUE) |> 
+  mutate(boro_cd = as.numeric(boro_cd)) |> 
+  select(boro_cd, geometry) |> 
+  st_transform(2263)
+
+sum(cd_all$boro_cd %% 100 <= 18) # 59 non-airport/park cd
+
+# --- keep places inside NYC --- #
+y_nyc <- y_all |> 
+  st_join(cd_all, join = st_within)
+
+# --- take within ~100m with the same name as duplicates --- #
+neighbors <- st_is_within_distance(y_nyc, y_nyc, dist = 330) # in feet
+
+names_vec <- y_nyc |> pull(name)
+
+y_nyc_clean <- y_nyc |> 
+  mutate(
+   is_repeat = imap_lgl(neighbors, \(row_numb, i){
+     earlier <- row_numb[row_numb < i]
+     names_vec[i] %in% names_vec[earlier]
+   } ) 
+  ) |> 
+  relocate(is_repeat) |> 
+  filter(is_repeat == FALSE)
+```
+
+
+### keep only community center and sports/fitness centre in nyc  
+
+```{r final clean jcm/ymca fitness centers}
+
+jcc_ymca_final <- y_nyc_clean |> 
+  filter(
+    leisure %in% c("fitness_centre", "sports_centre") | amenity == "community_centre"
+  )
 ```
 
 
