@@ -21,28 +21,28 @@ glimpse(fall_df)             # column names, types, first values
 
     ## Rows: 325
     ## Columns: 11
-    ## $ TimePeriod                   [3m[38;5;246m<dbl>[39m[23m 2023[38;5;246m, [39m2023[38;5;246m, [39m2023[38;5;246m, [39m2023[38;5;246m, [39m2023[38;5;246m, [39m2023[38;5;246m, [39m2023[38;5;246m, [39m2023[38;5;246m, [39m2023[38;5;246m,[39m…
-    ## $ GeoTypePretty                [3m[38;5;246m<chr>[39m[23m "Citywide"[38;5;246m, [39m"Borough"[38;5;246m, [39m"Borough"[38;5;246m, [39m"Borough"[38;5;246m, [39m"Borough…
-    ## $ GeoTypeDesc                  [3m[38;5;246m<chr>[39m[23m "Citywide"[38;5;246m, [39m"Borough"[38;5;246m, [39m"Borough"[38;5;246m, [39m"Borough"[38;5;246m, [39m"Borough…
-    ## $ GeoID                        [3m[38;5;246m<dbl>[39m[23m 1[38;5;246m, [39m1[38;5;246m, [39m2[38;5;246m, [39m3[38;5;246m, [39m4[38;5;246m, [39m5[38;5;246m, [39m201[38;5;246m, [39m202[38;5;246m, [39m203[38;5;246m, [39m204[38;5;246m, [39m205[38;5;246m, [39m206[38;5;246m, [39m207[38;5;246m, [39m…
-    ## $ GeoRank                      [3m[38;5;246m<dbl>[39m[23m 0[38;5;246m, [39m1[38;5;246m, [39m1[38;5;246m, [39m1[38;5;246m, [39m1[38;5;246m, [39m1[38;5;246m, [39m6[38;5;246m, [39m6[38;5;246m, [39m6[38;5;246m, [39m6[38;5;246m, [39m6[38;5;246m, [39m6[38;5;246m, [39m6[38;5;246m, [39m6[38;5;246m, [39m6[38;5;246m, [39m6[38;5;246m, [39m6[38;5;246m, [39m6[38;5;246m,[39m…
-    ## $ BoroID                       [3m[38;5;246m<chr>[39m[23m "-"[38;5;246m, [39m"1"[38;5;246m, [39m"2"[38;5;246m, [39m"3"[38;5;246m, [39m"4"[38;5;246m, [39m"5"[38;5;246m, [39m"1"[38;5;246m, [39m"1"[38;5;246m, [39m"1"[38;5;246m, [39m"1"[38;5;246m, [39m"1"…
-    ## $ Borough                      [3m[38;5;246m<chr>[39m[23m "-"[38;5;246m, [39m"Bronx"[38;5;246m, [39m"Brooklyn"[38;5;246m, [39m"Manhattan"[38;5;246m, [39m"Queens"[38;5;246m, [39m"Sta…
-    ## $ Geography                    [3m[38;5;246m<chr>[39m[23m "New York City"[38;5;246m, [39m"Bronx"[38;5;246m, [39m"Brooklyn"[38;5;246m, [39m"Manhattan"[38;5;246m, [39m"Q…
-    ## $ Area                         [3m[38;5;246m<chr>[39m[23m "New York City"[38;5;246m, [39m"Bronx"[38;5;246m, [39m"Brooklyn"[38;5;246m, [39m"Manhattan"[38;5;246m, [39m"Q…
-    ## $ Number                       [3m[38;5;246m<dbl>[39m[23m 21098[38;5;246m, [39m3803[38;5;246m, [39m5020[38;5;246m, [39m4799[38;5;246m, [39m5047[38;5;246m, [39m1951[38;5;246m, [39m231[38;5;246m, [39m107[38;5;246m, [39m157[38;5;246m, [39m2…
-    ## $ `Rate per 100,000 (age 65+)` [3m[38;5;246m<dbl>[39m[23m 1475.1[38;5;246m, [39m1836.1[38;5;246m, [39m1219.1[38;5;246m, [39m1534.1[38;5;246m, [39m1211.6[38;5;246m, [39m2386.0[38;5;246m, [39m1844.…
+    ## $ TimePeriod                   [3m[38;5;246m<dbl>[39m[23m 2023[38;5;246m, [39m2023[38;5;246m, [39m2023[38;5;246m, [39m2023[38;5;246m, [39m2023[38;5;246m, [39m2023[38;5;246m, [39m2023[38;5;246m, [39m2023[38;5;246m, [39m2023[38;5;246m, [39m2023…
+    ## $ GeoTypePretty                [3m[38;5;246m<chr>[39m[23m "Citywide"[38;5;246m, [39m"Borough"[38;5;246m, [39m"Borough"[38;5;246m, [39m"Borough"[38;5;246m, [39m"Borough"[38;5;246m, [39m"B…
+    ## $ GeoTypeDesc                  [3m[38;5;246m<chr>[39m[23m "Citywide"[38;5;246m, [39m"Borough"[38;5;246m, [39m"Borough"[38;5;246m, [39m"Borough"[38;5;246m, [39m"Borough"[38;5;246m, [39m"B…
+    ## $ GeoID                        [3m[38;5;246m<dbl>[39m[23m 1[38;5;246m, [39m1[38;5;246m, [39m2[38;5;246m, [39m3[38;5;246m, [39m4[38;5;246m, [39m5[38;5;246m, [39m201[38;5;246m, [39m202[38;5;246m, [39m203[38;5;246m, [39m204[38;5;246m, [39m205[38;5;246m, [39m206[38;5;246m, [39m207[38;5;246m, [39m208[38;5;246m, [39m…
+    ## $ GeoRank                      [3m[38;5;246m<dbl>[39m[23m 0[38;5;246m, [39m1[38;5;246m, [39m1[38;5;246m, [39m1[38;5;246m, [39m1[38;5;246m, [39m1[38;5;246m, [39m6[38;5;246m, [39m6[38;5;246m, [39m6[38;5;246m, [39m6[38;5;246m, [39m6[38;5;246m, [39m6[38;5;246m, [39m6[38;5;246m, [39m6[38;5;246m, [39m6[38;5;246m, [39m6[38;5;246m, [39m6[38;5;246m, [39m6[38;5;246m, [39m6[38;5;246m, [39m6…
+    ## $ BoroID                       [3m[38;5;246m<chr>[39m[23m "-"[38;5;246m, [39m"1"[38;5;246m, [39m"2"[38;5;246m, [39m"3"[38;5;246m, [39m"4"[38;5;246m, [39m"5"[38;5;246m, [39m"1"[38;5;246m, [39m"1"[38;5;246m, [39m"1"[38;5;246m, [39m"1"[38;5;246m, [39m"1"[38;5;246m, [39m"1"…
+    ## $ Borough                      [3m[38;5;246m<chr>[39m[23m "-"[38;5;246m, [39m"Bronx"[38;5;246m, [39m"Brooklyn"[38;5;246m, [39m"Manhattan"[38;5;246m, [39m"Queens"[38;5;246m, [39m"Staten I…
+    ## $ Geography                    [3m[38;5;246m<chr>[39m[23m "New York City"[38;5;246m, [39m"Bronx"[38;5;246m, [39m"Brooklyn"[38;5;246m, [39m"Manhattan"[38;5;246m, [39m"Queens…
+    ## $ Area                         [3m[38;5;246m<chr>[39m[23m "New York City"[38;5;246m, [39m"Bronx"[38;5;246m, [39m"Brooklyn"[38;5;246m, [39m"Manhattan"[38;5;246m, [39m"Queens…
+    ## $ Number                       [3m[38;5;246m<dbl>[39m[23m 21098[38;5;246m, [39m3803[38;5;246m, [39m5020[38;5;246m, [39m4799[38;5;246m, [39m5047[38;5;246m, [39m1951[38;5;246m, [39m231[38;5;246m, [39m107[38;5;246m, [39m157[38;5;246m, [39m219[38;5;246m, [39m1…
+    ## $ `Rate per 100,000 (age 65+)` [3m[38;5;246m<dbl>[39m[23m 1475.1[38;5;246m, [39m1836.1[38;5;246m, [39m1219.1[38;5;246m, [39m1534.1[38;5;246m, [39m1211.6[38;5;246m, [39m2386.0[38;5;246m, [39m1844.6[38;5;246m, [39m15…
 
 ``` r
 fall_df |> slice_head(n = 3) # a few real rows
 ```
 
     ## # A tibble: 3 × 11
-    ##   TimePeriod GeoTypePretty GeoTypeDesc GeoID GeoRank BoroID Borough  Geography  Area  Number
-    ##        <dbl> <chr>         <chr>       <dbl>   <dbl> <chr>  <chr>    <chr>      <chr>  <dbl>
-    ## 1       2023 Citywide      Citywide        1       0 -      -        New York … New …  21098
-    ## 2       2023 Borough       Borough         1       1 1      Bronx    Bronx      Bronx   3803
-    ## 3       2023 Borough       Borough         2       1 2      Brooklyn Brooklyn   Broo…   5020
+    ##   TimePeriod GeoTypePretty GeoTypeDesc GeoID GeoRank BoroID Borough  Geography     Area    Number
+    ##        <dbl> <chr>         <chr>       <dbl>   <dbl> <chr>  <chr>    <chr>         <chr>    <dbl>
+    ## 1       2023 Citywide      Citywide        1       0 -      -        New York City New Yo…  21098
+    ## 2       2023 Borough       Borough         1       1 1      Bronx    Bronx         Bronx     3803
+    ## 3       2023 Borough       Borough         2       1 2      Brooklyn Brooklyn      Brookl…   5020
     ## # ℹ 1 more variable: `Rate per 100,000 (age 65+)` <dbl>
 
 ### tidy up fall data
@@ -147,11 +147,11 @@ fall_cd |>
     ## 1    0.986
 
 ``` r
-write_csv(fall_cd,
-          here("data_import", 
-                "fall_prevention",
-                "processed",
-                "fall_data_cd_2019to2023.csv"))
+# write_csv(fall_cd,
+#           here("data_import", 
+#                 "fall_prevention",
+#                 "processed",
+#                 "fall_data_cd_2019to2023.csv"))
 ```
 
 ### polish the final plot
@@ -293,40 +293,40 @@ glimpse(aging_df)
 
     ## Rows: 452
     ## Columns: 34
-    ## $ provider_type    <chr> "NATURALLY OCCURRING RETIREMENT COMMUNITY CONTRACTS", "NATURALLY …
-    ## $ dfta_id          <chr> "M5202", "M6801", "M7101", "M7001", "M6803", "D6201", "K1504", "M…
-    ## $ program_name     <chr> "GODDARD RIVERSIDE WEST SIDE NORC", "JASA CO OP CITY NORC", "MASA…
-    ## $ sponsor_name     <chr> "GODDARD-RIVERSIDE COMMUNITY CENTER", "THE JEWISH ASSOCIATION FOR…
-    ## $ program_address  <chr> "689 Columbus Avenue", "2049 Bartow Avenue", "75 Columbia Street"…
-    ## $ program_city     <chr> "NEW YORK", "BRONX", "NEW YORK", "NEW YORK", "BROOKLYN", "NEW YOR…
-    ## $ program_state    <chr> "NY", "NY", "NY", "NY", "NY", "NY", "NY", "NY", "NY", "NY", "NY",…
-    ## $ postcode         <dbl> 10024, 10475, 10002, 10029, 11224, 10032, 10014, 11372, 10469, 11…
-    ## $ borough          <chr> "MANHATTAN", "BRONX", "MANHATTAN", "MANHATTAN", "BROOKLYN", "MANH…
-    ## $ program_phone    <chr> "212-665-3853", "718-320-2066", "212-301-8995", "646-545-5211", "…
-    ## $ dfta_funded      <chr> "Y", "Y", "Y", "Y", "Y", "Y", "Y", "Y", "Y", "Y", "Y", "Y", "Y", …
-    ## $ mon_hour_open    <time> 09:00:00, 09:00:00, 09:00:00, 09:00:00, 09:00:00, 08:30:00, 09:0…
-    ## $ mon_hour_close   <chr> "05:00", "05:00", "05:00", "05:00", "05:00", "04:30", "05:00", "0…
-    ## $ tue_hour_open    <time> 09:00:00, 09:00:00, 09:00:00, 09:00:00, 09:00:00, 08:30:00, 09:0…
-    ## $ tue_hour_close   <chr> "05:00", "05:00", "05:00", "05:00", "05:00", "04:30", "05:00", "0…
-    ## $ wed_hour_open    <time> 09:00:00, 09:00:00, 09:00:00, 09:00:00, 09:00:00, 08:30:00, 09:0…
-    ## $ wed_hour_close   <chr> "05:00", "05:00", "05:00", "05:00", "05:00", "04:30", "05:00", "0…
-    ## $ thu_hour_open    <time> 09:00:00, 09:00:00, 09:00:00, 09:00:00, 09:00:00, 08:30:00, 09:0…
-    ## $ thu_hour_close   <chr> "05:00", "05:00", "05:00", "05:00", "05:00", "04:30", "05:00", "0…
-    ## $ fri_hour_open    <time> 09:00:00, 09:00:00, 09:00:00, 09:00:00, 09:00:00, 08:30:00, 09:0…
-    ## $ fri_hour_close   <chr> "05:00", "05:00", "05:00", "05:00", "05:00", "04:30", "05:00", "0…
-    ## $ sat_hour_open    <time> 00:00:00, 00:00:00, 00:00:00, 00:00:00, 00:00:00, 00:00:00, 00:0…
-    ## $ sat_hour_close   <time> 00:00:00, 00:00:00, 00:00:00, 00:00:00, 00:00:00, 00:00:00, 00:0…
-    ## $ sun_hour_open    <time> 00:00:00, 00:00:00, 00:00:00, 00:00:00, 00:00:00, 00:00:00, 00:0…
-    ## $ sun_hour_close   <time> 00:00:00, 00:00:00, 00:00:00, 00:00:00, 00:00:00, 00:00:00, 00:0…
-    ## $ latitude         <dbl> 40.79117, 40.86942, 40.71757, 40.79104, 40.57384, 40.83851, 40.73…
-    ## $ longitude        <dbl> -73.96874, -73.82903, -73.97999, -73.94212, -74.00049, -73.94374,…
-    ## $ community_board  <dbl> 107, 210, 103, 111, 313, 112, 102, 403, 211, 301, 407, 301, 401, …
-    ## $ council_district <chr> "06", "12", "02", "08", "47", "10", "03", "25", "13", "34", "19",…
-    ## $ census_tract     <dbl> 177, 46201, 2201, 170, 342, 247, 67, 277, 324, 489, 1017, 491, 45…
-    ## $ bin              <dbl> 1079516, 2097466, 1082666, 1081082, 3189511, 1063346, 1010159, 44…
-    ## $ bbl              <dbl> 1012070001, 2051410100, 1003330001, 1016780001, 3070460022, 10213…
-    ## $ nta              <chr> "Upper West Side", "Co-op City", "Lower East Side", "East Harlem …
-    ## $ location_1       <chr> "POINT (-73.96874 40.791173)", "POINT (-73.829027 40.86942)", "PO…
+    ## $ provider_type    <chr> "NATURALLY OCCURRING RETIREMENT COMMUNITY CONTRACTS", "NATURALLY OCCUR…
+    ## $ dfta_id          <chr> "M5202", "M6801", "M7101", "M7001", "M6803", "D6201", "K1504", "M6203"…
+    ## $ program_name     <chr> "GODDARD RIVERSIDE WEST SIDE NORC", "JASA CO OP CITY NORC", "MASARYK T…
+    ## $ sponsor_name     <chr> "GODDARD-RIVERSIDE COMMUNITY CENTER", "THE JEWISH ASSOCIATION FOR SERV…
+    ## $ program_address  <chr> "689 Columbus Avenue", "2049 Bartow Avenue", "75 Columbia Street", "20…
+    ## $ program_city     <chr> "NEW YORK", "BRONX", "NEW YORK", "NEW YORK", "BROOKLYN", "NEW YORK", "…
+    ## $ program_state    <chr> "NY", "NY", "NY", "NY", "NY", "NY", "NY", "NY", "NY", "NY", "NY", "NY"…
+    ## $ postcode         <dbl> 10024, 10475, 10002, 10029, 11224, 10032, 10014, 11372, 10469, 11206, …
+    ## $ borough          <chr> "MANHATTAN", "BRONX", "MANHATTAN", "MANHATTAN", "BROOKLYN", "MANHATTAN…
+    ## $ program_phone    <chr> "212-665-3853", "718-320-2066", "212-301-8995", "646-545-5211", "718-9…
+    ## $ dfta_funded      <chr> "Y", "Y", "Y", "Y", "Y", "Y", "Y", "Y", "Y", "Y", "Y", "Y", "Y", "Y", …
+    ## $ mon_hour_open    <time> 09:00:00, 09:00:00, 09:00:00, 09:00:00, 09:00:00, 08:30:00, 09:00:00,…
+    ## $ mon_hour_close   <chr> "05:00", "05:00", "05:00", "05:00", "05:00", "04:30", "05:00", "05:00"…
+    ## $ tue_hour_open    <time> 09:00:00, 09:00:00, 09:00:00, 09:00:00, 09:00:00, 08:30:00, 09:00:00,…
+    ## $ tue_hour_close   <chr> "05:00", "05:00", "05:00", "05:00", "05:00", "04:30", "05:00", "05:00"…
+    ## $ wed_hour_open    <time> 09:00:00, 09:00:00, 09:00:00, 09:00:00, 09:00:00, 08:30:00, 09:00:00,…
+    ## $ wed_hour_close   <chr> "05:00", "05:00", "05:00", "05:00", "05:00", "04:30", "05:00", "05:00"…
+    ## $ thu_hour_open    <time> 09:00:00, 09:00:00, 09:00:00, 09:00:00, 09:00:00, 08:30:00, 09:00:00,…
+    ## $ thu_hour_close   <chr> "05:00", "05:00", "05:00", "05:00", "05:00", "04:30", "05:00", "05:00"…
+    ## $ fri_hour_open    <time> 09:00:00, 09:00:00, 09:00:00, 09:00:00, 09:00:00, 08:30:00, 09:00:00,…
+    ## $ fri_hour_close   <chr> "05:00", "05:00", "05:00", "05:00", "05:00", "04:30", "05:00", "05:00"…
+    ## $ sat_hour_open    <time> 00:00:00, 00:00:00, 00:00:00, 00:00:00, 00:00:00, 00:00:00, 00:00:00,…
+    ## $ sat_hour_close   <time> 00:00:00, 00:00:00, 00:00:00, 00:00:00, 00:00:00, 00:00:00, 00:00:00,…
+    ## $ sun_hour_open    <time> 00:00:00, 00:00:00, 00:00:00, 00:00:00, 00:00:00, 00:00:00, 00:00:00,…
+    ## $ sun_hour_close   <time> 00:00:00, 00:00:00, 00:00:00, 00:00:00, 00:00:00, 00:00:00, 00:00:00,…
+    ## $ latitude         <dbl> 40.79117, 40.86942, 40.71757, 40.79104, 40.57384, 40.83851, 40.73249, …
+    ## $ longitude        <dbl> -73.96874, -73.82903, -73.97999, -73.94212, -74.00049, -73.94374, -74.…
+    ## $ community_board  <dbl> 107, 210, 103, 111, 313, 112, 102, 403, 211, 301, 407, 301, 401, 107, …
+    ## $ council_district <chr> "06", "12", "02", "08", "47", "10", "03", "25", "13", "34", "19", "34"…
+    ## $ census_tract     <dbl> 177, 46201, 2201, 170, 342, 247, 67, 277, 324, 489, 1017, 491, 45, 151…
+    ## $ bin              <dbl> 1079516, 2097466, 1082666, 1081082, 3189511, 1063346, 1010159, 4431400…
+    ## $ bbl              <dbl> 1012070001, 2051410100, 1003330001, 1016780001, 3070460022, 1021360235…
+    ## $ nta              <chr> "Upper West Side", "Co-op City", "Lower East Side", "East Harlem South…
+    ## $ location_1       <chr> "POINT (-73.96874 40.791173)", "POINT (-73.829027 40.86942)", "POINT (…
 
 ### tidy up data
 
@@ -374,12 +374,12 @@ center_df |>
 ```
 
     ## # A tibble: 4 × 5
-    ##   site_type          program_name                           program_address    borough   bin
-    ##   <chr>              <chr>                                  <chr>              <chr>   <dbl>
-    ## 1 older_adult_center CCNS Gail P. Duke OAC                  350 Livonia Ave    BROOKL…   3e6
-    ## 2 older_adult_center SAGE Ctr at Stonewall House (Brooklyn) 271 Myrtle Ave     BROOKL…  NA  
-    ## 3 older_adult_center St. Gabriel's Episcopal Church OAC     331 Hawthorne Str… BROOKL…   3e6
-    ## 4 older_adult_center RAICES Astoria Social Club             temp. site- 30-14… QUEENS   NA
+    ##   site_type          program_name                           program_address         borough   bin
+    ##   <chr>              <chr>                                  <chr>                   <chr>   <dbl>
+    ## 1 older_adult_center CCNS Gail P. Duke OAC                  350 Livonia Ave         BROOKL…   3e6
+    ## 2 older_adult_center SAGE Ctr at Stonewall House (Brooklyn) 271 Myrtle Ave          BROOKL…  NA  
+    ## 3 older_adult_center St. Gabriel's Episcopal Church OAC     331 Hawthorne Street    BROOKL…   3e6
+    ## 4 older_adult_center RAICES Astoria Social Club             temp. site- 30-14 Cres… QUEENS   NA
 
 ``` r
 # show me the duplicated sites: 6 rows, 3 sites in total
@@ -393,13 +393,13 @@ center_df |>
 
     ## # A tibble: 6 × 4
     ## # Groups:   site_type, bin_clean [3]
-    ##   site_type          bin_clean program_name                          program_address        
-    ##   <chr>                  <dbl> <chr>                                 <chr>                  
-    ## 1 older_adult_center   2096674 RAIN Parkchester One Stop             1380 Metropolitan Ave  
-    ## 2 older_adult_center   2096674 RAIN Parkchester OAC                  1380 Metropolitan Aven…
-    ## 3 older_adult_center   3000937 Times Plaza Center OAC                460 Atlantic Avenue    
-    ## 4 older_adult_center   3000937 RAICES Social Services                460 Atlantic Avenue    
-    ## 5 older_adult_center   3144947 Bay Ridge Ctr for Health and Wellness 15 Bay Ridge Ave.      
+    ##   site_type          bin_clean program_name                          program_address         
+    ##   <chr>                  <dbl> <chr>                                 <chr>                   
+    ## 1 older_adult_center   2096674 RAIN Parkchester One Stop             1380 Metropolitan Ave   
+    ## 2 older_adult_center   2096674 RAIN Parkchester OAC                  1380 Metropolitan Avenue
+    ## 3 older_adult_center   3000937 Times Plaza Center OAC                460 Atlantic Avenue     
+    ## 4 older_adult_center   3000937 RAICES Social Services                460 Atlantic Avenue     
+    ## 5 older_adult_center   3144947 Bay Ridge Ctr for Health and Wellness 15 Bay Ridge Ave.       
     ## 6 older_adult_center   3144947 Bay Ridge Ctr for Life Long Learning  15 Bay Ridge Avenue
 
 ``` r
@@ -504,10 +504,10 @@ center_df |>
 ```
 
     ## # A tibble: 2 × 5
-    ##   site_type          program_name               program_address      borough community_board
-    ##   <chr>              <chr>                      <chr>                <chr>             <dbl>
-    ## 1 older_adult_center New Dorp Beach OAC         128 Cedar Grove Ave… STATEN…             595
-    ## 2 older_adult_center RAICES Astoria Social Club temp. site- 30-14 C… QUEENS               NA
+    ##   site_type          program_name               program_address           borough community_board
+    ##   <chr>              <chr>                      <chr>                     <chr>             <dbl>
+    ## 1 older_adult_center New Dorp Beach OAC         128 Cedar Grove Avenue    STATEN…             595
+    ## 2 older_adult_center RAICES Astoria Social Club temp. site- 30-14 Cresce… QUEENS               NA
 
 ``` r
 # from NYC Boundaries Map, find the real CD code for these two sites
@@ -576,11 +576,11 @@ count(center_df, ymca_jcc)
     ## 2 TRUE        13
 
 ``` r
-write_csv(center_df,
-          here("data_import", 
-                "fall_prevention",
-                "processed",
-                "older_adult_center_contract.csv"))
+# write_csv(center_df,
+#           here("data_import", 
+#                 "fall_prevention",
+#                 "processed",
+#                 "older_adult_center_contract.csv"))
 ```
 
 ## Park Structures data
@@ -602,9 +602,9 @@ rec_center <-
 ```
 
     ## Rows: 2860 Columns: 22
-    ## ── Column specification ────────────────────────────────────────────────────────────────────
+    ## ── Column specification ─────────────────────────────────────────────────────────────────────────
     ## Delimiter: ","
-    ## chr (12): BOROUGH, DESCRIPTION, DOITT_Source, GISPROPNUM, LOCATION, MaintBy, MaintBySpec...
+    ## chr (12): BOROUGH, DESCRIPTION, DOITT_Source, GISPROPNUM, LOCATION, MaintBy, MaintBySpec, OMP...
     ## dbl  (3): BBL, Ground_Elevation, Height_Roof
     ## num  (5): Alteration_Year, BIN, Construction_Year, DOITT_ID, Demolition_Year
     ## lgl  (2): Public Restroom, Recreation_Center
@@ -676,24 +676,24 @@ rec_center_cd
     ## Bounding box:  xmin: 945572.8 ymin: 151738.1 xmax: 1053290 ymax: 258691.2
     ## Projected CRS: NAD83 / New York Long Island (ftUS)
     ## # A tibble: 37 × 23
-    ##    alteration_year        bbl     bin borough public_restroom construction_year description 
-    ##  *           <dbl>      <dbl>   <dbl> <chr>   <lgl>                       <dbl> <chr>       
-    ##  1            1987 4155600050 4298254 Q       FALSE                        1921 Sorrentino …
-    ##  2              NA 3049950026 3427491 B       FALSE                        2025 Shirley Chi…
-    ##  3              NA 1017190001 1083967 M       FALSE                        1970 Pelham Frit…
-    ##  4              NA 2039840100 2041875 X       FALSE                          NA Owen F. Dol…
-    ##  5            1992 1017050001 1085632 M       FALSE                        1936 Thomas Jeff…
-    ##  6              NA 2028720126 2008679 X       FALSE                        1999 Kwame Ture …
-    ##  7              NA 1001110160 1083358 M       FALSE                        1967 Alfred E. S…
-    ##  8              NA 2027630001 2109472 X       FALSE                        2001 Hunt's Poin…
-    ##  9              NA 1021060001 1085868 M       FALSE                        1936 Highbridge …
-    ## 10              NA 5019550001 5107273 R       FALSE                        1931 Greenbelt R…
+    ##    alteration_year      bbl    bin borough public_restroom construction_year description doitt_id
+    ##  *           <dbl>    <dbl>  <dbl> <chr>   <lgl>                       <dbl> <chr>          <dbl>
+    ##  1            1987   4.16e9 4.30e6 Q       FALSE                        1921 Sorrentino…    65679
+    ##  2              NA   3.05e9 3.43e6 B       FALSE                        2025 Shirley Ch…  1304106
+    ##  3              NA   1.02e9 1.08e6 M       FALSE                        1970 Pelham Fri…    30942
+    ##  4              NA   2.04e9 2.04e6 X       FALSE                          NA Owen F. Do…   385871
+    ##  5            1992   1.02e9 1.09e6 M       FALSE                        1936 Thomas Jef…   802706
+    ##  6              NA   2.03e9 2.01e6 X       FALSE                        1999 Kwame Ture…   820618
+    ##  7              NA   1.00e9 1.08e6 M       FALSE                        1967 Alfred E. …    40184
+    ##  8              NA   2.03e9 2.11e6 X       FALSE                        2001 Hunt's Poi…   990120
+    ##  9              NA   1.02e9 1.09e6 M       FALSE                        1936 Highbridge…   195538
+    ## 10              NA   5.02e9 5.11e6 R       FALSE                        1931 Greenbelt …   625712
     ## # ℹ 27 more rows
-    ## # ℹ 16 more variables: doitt_id <dbl>, doitt_source <chr>, demolition_year <dbl>,
-    ## #   gispropnum <chr>, ground_elevation <dbl>, height_roof <dbl>, location <chr>,
-    ## #   maint_by <chr>, maint_by_spec <chr>, omppropid <chr>, parks_district <chr>,
-    ## #   system <chr>, multipolygon <POINT [US_survey_foot]>, recreation_center <lgl>,
-    ## #   feature_status <chr>, boro_cd <dbl>
+    ## # ℹ 15 more variables: doitt_source <chr>, demolition_year <dbl>, gispropnum <chr>,
+    ## #   ground_elevation <dbl>, height_roof <dbl>, location <chr>, maint_by <chr>,
+    ## #   maint_by_spec <chr>, omppropid <chr>, parks_district <chr>, system <chr>,
+    ## #   multipolygon <POINT [US_survey_foot]>, recreation_center <lgl>, feature_status <chr>,
+    ## #   boro_cd <dbl>
 
 ``` r
 # --- save rec center sites as separate csv file ---
@@ -704,8 +704,26 @@ coords <- st_coordinates(rec_sites)
 rec_sites |>
   st_drop_geometry() |>
   mutate(lon = coords[, 1], lat = coords[, 2]) |>
-  select(gispropnum, description, borough, boro_cd, lon, lat) |>
-  write_csv(here("data_import", "fall_prevention", "processed", "rec_centers_sites.csv"))
+  select(gispropnum, description, borough, boro_cd, lon, lat)
+```
+
+    ## # A tibble: 37 × 6
+    ##    gispropnum description                                 borough boro_cd   lon   lat
+    ##    <chr>      <chr>                                       <chr>     <dbl> <dbl> <dbl>
+    ##  1 Q446       Sorrentino Recreation Center-Building       Q           414 -73.8  40.6
+    ##  2 B250       Shirley Chisholm Recreation Center          B           317 -73.9  40.6
+    ##  3 M058       Pelham Fritz Recreation Center              M           111 -73.9  40.8
+    ##  4 X016       Owen F. Dolen Golden Age Center-Building    X           210 -73.8  40.8
+    ##  5 M047       Thomas Jefferson Recreation Center-Building M           111 -73.9  40.8
+    ##  6 X261       Kwame Ture Recreation Center                X           204 -73.9  40.8
+    ##  7 M194       Alfred E. Smith Recreation Center-Building  M           103 -74.0  40.7
+    ##  8 X260       Hunt's Point Recreation Center-Building     X           202 -73.9  40.8
+    ##  9 M037       Highbridge Recreation Center-Building       M           112 -73.9  40.8
+    ## 10 R129       Greenbelt Recreation Center-Building        R           502 -74.1  40.6
+    ## # ℹ 27 more rows
+
+``` r
+  # write_csv(here("data_import", "fall_prevention", "processed", "rec_centers_sites.csv"))
 ```
 
 ### count rec centers per district and left joined to the fall hospitalization df (cd_df)
@@ -723,11 +741,11 @@ fall_rate_rec_count_df <-
     rec_per_100k_65 = (n_rec_center / pop65) * 1e5
   )
 
-write_csv(fall_rate_rec_count_df,
-          here("data_import", 
-                "fall_prevention",
-                "processed",
-                "fall_hospitalization_rec_center_counts_merged.csv"))
+# write_csv(fall_rate_rec_count_df,
+#           here("data_import",
+#                 "fall_prevention",
+#                 "processed",
+#                 "fall_hospitalization_rec_center_counts_merged.csv"))
 ```
 
 ## YMCA and JCC
@@ -803,9 +821,18 @@ y_all <- map2(y_merged_tables, y_type, to_points) |>
 y_all |>
   st_drop_geometry() |>
   select(any_of(c("osm_type", "osm_id", "name", "amenity", "leisure", "building"))) |>
-  arrange(name) |>
-  View()
+  arrange(name) |> 
+  slice_head(n=3)
 ```
+
+    ##            osm_type     osm_id                                name          amenity leisure
+    ## 8787609793     node 8787609793                     Aquatics Center             <NA>    <NA>
+    ## 2857032362     node 2857032362 Bronx House Jewish Community Center             <NA>    <NA>
+    ## 2689493117     node 2689493117   Bukharian Jewish Community Center place_of_worship    <NA>
+    ##            building
+    ## 8787609793     <NA>
+    ## 2857032362     <NA>
+    ## 2689493117     <NA>
 
 ### Keep places within NYC only. Check duplicates and junk
 
@@ -850,4 +877,148 @@ jcc_ymca_final <- y_nyc_clean |>
   filter(
     leisure %in% c("fitness_centre", "sports_centre") | amenity == "community_centre"
   )
+
+# --- save the ymca_jcc clean data as a separate csv file --- #
+# ymca_jcc <- jcc_ymca_final |>
+#     st_transform(4326) |>                                  # back to normal lat/lon degrees
+#     mutate(lon     = st_coordinates(geometry)[, 1],
+#            lat     = st_coordinates(geometry)[, 2],
+#            osm_key = str_c(osm_type, "/", osm_id)) |>
+#     st_drop_geometry() |>
+#     select(osm_key, name, amenity, leisure, lat, lon)
+# 
+# write_csv(ymca_jcc, 
+#           here(
+#             "data_import",
+#             "fall_prevention",
+#             "processed",
+#             "jcc_ymca_nyc_clean.csv"
+#           ))
+```
+
+## NYC fitness places: commercial gyms, park places, and jcc/ymca centers
+
+### inspect and filter teammate’s osm gym_cleand data
+
+``` r
+y_pattern <- "YMCA|YWHA|JCC|Jewish Community| Y$"
+
+nyc_gym <- readRDS(here(
+  "descriptive_gym_analysis",
+  "gym_clean.rds"
+))
+
+nyc_commerical_gym <- nyc_gym |>
+  filter(leisure == "fitness_centre") |> 
+  mutate(id = as.character(id)) |>
+  filter(!id %in% as.character(jcc_ymca_final$osm_id),      # drop any that's already in jcc_ymca_final df
+         !str_detect(coalesce(name, ""), y_pattern)) |>     # drop any gym whose name looks like a Y
+  mutate(category = "commercial_gym") |>
+  select(osm_id = id, osm_type = type, name, lat, lon, category)
+```
+
+### Stack gyms, and ymca/jcc files w
+
+``` r
+# --- convert jcc/ymca data into coordinates data --- #
+jcc_ymca_nyc <- jcc_ymca_final |> 
+  st_transform(4326) |>
+  mutate(lon      = st_coordinates(geometry)[, 1],
+         lat      = st_coordinates(geometry)[, 2],
+         osm_id   = as.character(osm_id),
+         category = "ymca_jcc") |>
+  st_drop_geometry() |>
+  select(osm_id, osm_type, name, lat, lon, category)
+
+# write_csv(jcc_ymca_nyc,
+#           here("data_import",
+#                 "fall_prevention",
+#                 "processed",
+#                 "jcc_ymca_clean.csv"))
+
+
+# --- Merge tables to get the fitness sites in nyc --- #
+fitness_sites <- bind_rows(nyc_commerical_gym, jcc_ymca_nyc) |> 
+  st_as_sf(coords = c("lon", "lat"), crs = 4326, remove = FALSE) |>
+  st_transform(2263)
+
+fitness_sites |> st_drop_geometry() |> count(category) |> knitr::kable()
+```
+
+| category       |   n |
+|:---------------|----:|
+| commercial_gym | 670 |
+| ymca_jcc       |  37 |
+
+### check and remove duplicates: same name, within 100m
+
+``` r
+neighbors_fitness <- st_is_within_distance(fitness_sites, fitness_sites, dist = 330)
+names_vec_fitness <- fitness_sites |> pull(name)
+
+fitness_sites <- fitness_sites |> 
+  mutate(
+   is_repeat = imap_lgl(neighbors_fitness, \(row_numb, i){
+     earlier <- row_numb[row_numb < i]
+     names_vec_fitness[i] %in% names_vec_fitness[earlier]
+   } ) 
+  ) |> 
+  st_drop_geometry() |> 
+  filter(!is_repeat)
+```
+
+### assign the sites to their corresponding district
+
+``` r
+# --- convert fitness sites to map data --- #
+fitness_map <- 
+  fitness_sites |> 
+  select(-any_of("geometry")) |>
+  st_as_sf(coords = c("lon", "lat"), crs = 4326, remove = FALSE) |>
+  st_transform(2263)
+
+# --- categorize boro cd for each site --- #
+sites_cd <- fitness_map |> 
+  st_join(cd_all, join = st_within) |> 
+  st_drop_geometry() |> 
+  mutate(region = case_when(
+    is.na(boro_cd) ~ "outside",
+    boro_cd %% 100 > 18  ~ "park or airport",
+    TRUE                 ~ "community district"
+  )) |> 
+  filter(region %in% "community district") 
+```
+
+### count gyms and jcc/ymcas per district
+
+``` r
+site_counts <- sites_cd |> 
+  count(boro_cd, category) |> 
+  pivot_wider(
+    names_from = category,
+    names_prefix = "n_",
+    values_from = n,
+    values_fill = 0
+  )
+```
+
+### join the fitness sites to the fall_rate_rec_count data
+
+``` r
+site_cd_full <- fall_rate_rec_count_df |> 
+  left_join(site_counts, by = "boro_cd") |> 
+  mutate(
+    n_commercial_gym            = replace_na(n_commercial_gym, 0),
+    n_ymca_jcc                  = replace_na(n_ymca_jcc, 0),
+    commerical_gym_per_10k      = n_commercial_gym / pop65 * 1e4,
+    jcc_ymca_per_10k            = n_ymca_jcc       / pop65 * 1e4,
+    rec_per_10k                 = n_rec_center     / pop65 * 1e4
+  )
+
+# write_csv(site_cd_full, here(
+#   "data_import", "fall_prevention",
+#   "processed", 
+#   "nyc_fitness_site_fall_count_mastersheet_20261203.csv"
+# )
+# )
 ```

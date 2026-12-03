@@ -106,11 +106,11 @@ fall_cd |>
   left_join(fall_cd_nocovid, by = "boro_cd") |>
   summarise(spearman = cor(falls_rate, rate_nocovid, method = "spearman")) 
 
-write_csv(fall_cd,
-          here("data_import", 
-                "fall_prevention",
-                "processed",
-                "fall_data_cd_2019to2023.csv"))
+# write_csv(fall_cd,
+#           here("data_import", 
+#                 "fall_prevention",
+#                 "processed",
+#                 "fall_data_cd_2019to2023.csv"))
 ```
   
   
@@ -342,11 +342,11 @@ center_df <-
 
 count(center_df, ymca_jcc)
 
-write_csv(center_df,
-          here("data_import", 
-                "fall_prevention",
-                "processed",
-                "older_adult_center_contract.csv"))
+# write_csv(center_df,
+#           here("data_import", 
+#                 "fall_prevention",
+#                 "processed",
+#                 "older_adult_center_contract.csv"))
 ```
 
 
@@ -408,8 +408,9 @@ coords <- st_coordinates(rec_sites)
 rec_sites |>
   st_drop_geometry() |>
   mutate(lon = coords[, 1], lat = coords[, 2]) |>
-  select(gispropnum, description, borough, boro_cd, lon, lat) |>
-  write_csv(here("data_import", "fall_prevention", "processed", "rec_centers_sites.csv"))
+  select(gispropnum, description, borough, boro_cd, lon, lat)
+
+  # write_csv(here("data_import", "fall_prevention", "processed", "rec_centers_sites.csv"))
 ```
   
 ### count rec centers per district and left joined to the fall hospitalization df (cd_df)
@@ -427,11 +428,11 @@ fall_rate_rec_count_df <-
     rec_per_100k_65 = (n_rec_center / pop65) * 1e5
   )
 
-write_csv(fall_rate_rec_count_df,
-          here("data_import", 
-                "fall_prevention",
-                "processed",
-                "fall_hospitalization_rec_center_counts_merged.csv"))
+# write_csv(fall_rate_rec_count_df,
+#           here("data_import",
+#                 "fall_prevention",
+#                 "processed",
+#                 "fall_hospitalization_rec_center_counts_merged.csv"))
 ```
   
   
@@ -503,8 +504,8 @@ y_all <- map2(y_merged_tables, y_type, to_points) |>
 y_all |>
   st_drop_geometry() |>
   select(any_of(c("osm_type", "osm_id", "name", "amenity", "leisure", "building"))) |>
-  arrange(name) |>
-  View()
+  arrange(name) |> 
+  slice_head(n=3)
 ```
 
 ### Keep places within NYC only. Check duplicates and junk  
@@ -543,11 +544,149 @@ y_nyc_clean <- y_nyc |>
 ### keep only community center and sports/fitness centre in nyc  
 
 ```{r final clean jcm/ymca fitness centers}
-
 jcc_ymca_final <- y_nyc_clean |> 
   filter(
     leisure %in% c("fitness_centre", "sports_centre") | amenity == "community_centre"
   )
+
+# --- save the ymca_jcc clean data as a separate csv file --- #
+# ymca_jcc <- jcc_ymca_final |>
+#     st_transform(4326) |>                                  # back to normal lat/lon degrees
+#     mutate(lon     = st_coordinates(geometry)[, 1],
+#            lat     = st_coordinates(geometry)[, 2],
+#            osm_key = str_c(osm_type, "/", osm_id)) |>
+#     st_drop_geometry() |>
+#     select(osm_key, name, amenity, leisure, lat, lon)
+# 
+# write_csv(ymca_jcc, 
+#           here(
+#             "data_import",
+#             "fall_prevention",
+#             "processed",
+#             "jcc_ymca_nyc_clean.csv"
+#           ))
 ```
 
+## NYC fitness places: commercial gyms, park places, and jcc/ymca centers  
+
+### inspect and filter teammate's osm gym_cleand data  
+
+```{r get osm commerical gym in nyc data}
+y_pattern <- "YMCA|YWHA|JCC|Jewish Community| Y$"
+
+nyc_gym <- readRDS(here(
+  "descriptive_gym_analysis",
+  "gym_clean.rds"
+))
+
+nyc_commerical_gym <- nyc_gym |>
+  filter(leisure == "fitness_centre") |> 
+  mutate(id = as.character(id)) |>
+  filter(!id %in% as.character(jcc_ymca_final$osm_id),      # drop any that's already in jcc_ymca_final df
+         !str_detect(coalesce(name, ""), y_pattern)) |>     # drop any gym whose name looks like a Y
+  mutate(category = "commercial_gym") |>
+  select(osm_id = id, osm_type = type, name, lat, lon, category)
+```
+
+### Stack gyms, and ymca/jcc files w
+
+```{r stack gyms and ymca/jcc data}
+# --- convert jcc/ymca data into coordinates data --- #
+jcc_ymca_nyc <- jcc_ymca_final |> 
+  st_transform(4326) |>
+  mutate(lon      = st_coordinates(geometry)[, 1],
+         lat      = st_coordinates(geometry)[, 2],
+         osm_id   = as.character(osm_id),
+         category = "ymca_jcc") |>
+  st_drop_geometry() |>
+  select(osm_id, osm_type, name, lat, lon, category)
+
+# write_csv(jcc_ymca_nyc,
+#           here("data_import",
+#                 "fall_prevention",
+#                 "processed",
+#                 "jcc_ymca_clean.csv"))
+
+
+# --- Merge tables to get the fitness sites in nyc --- #
+fitness_sites <- bind_rows(nyc_commerical_gym, jcc_ymca_nyc) |> 
+  st_as_sf(coords = c("lon", "lat"), crs = 4326, remove = FALSE) |>
+  st_transform(2263)
+
+fitness_sites |> st_drop_geometry() |> count(category) |> knitr::kable()
+```
+
+### check and remove duplicates: same name, within 100m
+
+```{r remove duplicates: only 1 duplicate found}
+neighbors_fitness <- st_is_within_distance(fitness_sites, fitness_sites, dist = 330)
+names_vec_fitness <- fitness_sites |> pull(name)
+
+fitness_sites <- fitness_sites |> 
+  mutate(
+   is_repeat = imap_lgl(neighbors_fitness, \(row_numb, i){
+     earlier <- row_numb[row_numb < i]
+     names_vec_fitness[i] %in% names_vec_fitness[earlier]
+   } ) 
+  ) |> 
+  st_drop_geometry() |> 
+  filter(!is_repeat)
+```
+
+### assign the sites to their corresponding district  
+
+```{r}
+# --- convert fitness sites to map data --- #
+fitness_map <- 
+  fitness_sites |> 
+  select(-any_of("geometry")) |>
+  st_as_sf(coords = c("lon", "lat"), crs = 4326, remove = FALSE) |>
+  st_transform(2263)
+
+# --- categorize boro cd for each site --- #
+sites_cd <- fitness_map |> 
+  st_join(cd_all, join = st_within) |> 
+  st_drop_geometry() |> 
+  mutate(region = case_when(
+    is.na(boro_cd) ~ "outside",
+    boro_cd %% 100 > 18  ~ "park or airport",
+    TRUE                 ~ "community district"
+  )) |> 
+  filter(region %in% "community district") 
+```
+
+### count gyms and jcc/ymcas per district  
+
+```{r count gyms and jcc/ymca places}
+site_counts <- sites_cd |> 
+  count(boro_cd, category) |> 
+  pivot_wider(
+    names_from = category,
+    names_prefix = "n_",
+    values_from = n,
+    values_fill = 0
+  )
+
+```
+  
+### join the fitness sites to the fall_rate_rec_count data  
+
+```{r join all the tables as a fitness_site_fall_cout_mastersheet}
+site_cd_full <- fall_rate_rec_count_df |> 
+  left_join(site_counts, by = "boro_cd") |> 
+  mutate(
+    n_commercial_gym            = replace_na(n_commercial_gym, 0),
+    n_ymca_jcc                  = replace_na(n_ymca_jcc, 0),
+    commerical_gym_per_10k      = n_commercial_gym / pop65 * 1e4,
+    jcc_ymca_per_10k            = n_ymca_jcc       / pop65 * 1e4,
+    rec_per_10k                 = n_rec_center     / pop65 * 1e4
+  )
+
+# write_csv(site_cd_full, here(
+#   "data_import", "fall_prevention",
+#   "processed", 
+#   "nyc_fitness_site_fall_count_mastersheet_20261203.csv"
+# )
+# )
+```
 
