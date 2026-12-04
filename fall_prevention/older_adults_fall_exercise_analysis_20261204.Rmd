@@ -1,0 +1,141 @@
+---
+title: 'Senior falling issues and fitness sites: Analtsis'
+author: "Hongtong Lin"
+output: 
+  html_document:
+    toc: TRUE
+    toc_float: TRUE
+  github_document:
+    html_preview: FALSE
+---
+
+```{r setup, include=FALSE, message=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+
+library(ggplot2)
+library(tidyverse)
+library(leaflet)
+library(leafsync)
+library(sf)
+library(here)
+
+
+```
+
+## 1. Mapping
+
+### get the data ready: i need the shape data
+```{r join with geo data to get the real shape}
+cd_master <- read_csv(
+  here("data_import", "fall_prevention", "processed",
+       "nyc_fall_fitness_acs_master_20261204.csv")
+) |> 
+  mutate(
+    n_sites_total = n_commercial_gym + n_ymca_jcc + n_rec_center + n_older_adult_center,
+    sites_per_10k = (n_sites_total / pop65) * 10000
+  )
+
+# --- get all the geo data from cd boundaries --- #
+cd_base <- st_read(here("data_import", "fall_prevention",
+                        "Community_Districts_20261201.geojson"), quiet = TRUE) |>
+  mutate(boro_cd = as.numeric(boro_cd)) |>
+  inner_join(cd_master, by = "boro_cd")
+
+# --- transform into map data --- #
+cd_map_ll <- cd_base |> 
+  st_simplify(dTolerance = 50, preserveTopology = TRUE) |>
+  st_transform(4326) # 4326 for leaflet data
+```
+
+### leaflet mapping for fall rate
+
+```{r leaflet: fall rate}
+# --- get a red-ish color palette for color blind friendly reasons --- #
+fall_breaks <- cd_map_ll |> pull(falls_rate) |> pretty() |> rev()
+
+# number in, color out
+pal_falls <- colorNumeric(palette = "YlOrRd", domain = range(fall_breaks))
+
+# --- mapping for fall rate --- #
+leaflet_falls <- cd_map_ll |>
+  leaflet() |>
+  addProviderTiles(providers$Esri.WorldGrayCanvas) |>   # WorldGrayCanvas doesn't require API key
+  addPolygons(
+    fillColor   = ~pal_falls(falls_rate),
+    fillOpacity = 0.7,
+    color       = "white",   # district border color
+    weight      = 1,         # border line thickness
+    highlightOptions = highlightOptions(weight = 3, color = "black",
+                                        bringToFront = TRUE),
+    label = ~cd_label,       # shows on hover
+    
+    # all texts/labels shown once clicked
+    popup = ~paste0(         
+      "<b>", cd_label, "</b><br>",
+      "Fall hospitalizations (65+): ", format(round(falls_rate), big.mark = ","), " per 100k<br>"
+    )
+  ) |>
+  addLegend(colors = pal_falls(fall_breaks), 
+            labels   = format(fall_breaks, big.mark = ","),
+            values = ~falls_rate,
+            title = "Falls per 100k<br>(65+, 2019–23)",
+            position = "bottomright")
+```
+  
+  
+### leaflet mapping for exercise sites  
+
+```{r}
+# --- get a blue-ish color palette for color blind friendly reasons --- #
+sites_break <- cd_map_ll |> pull(sites_per_10k) |> 
+  quantile(probs = seq(0, 1, 0.2)) |> # a list of cut points
+  unique()
+
+# --- define a function: number in, color out --- #
+pal_sites <- colorBin(palette = RColorBrewer::brewer.pal(9, "Blues")[3:9], # drop the lightest colors 
+                      domain  = cd_map_ll |> pull(sites_per_10k),
+                      bins    = sites_break)
+
+# --- create bin labels for legend --- #
+bin_lo   <- head(sites_break, -1)
+bin_hi   <- tail(sites_break, -1)
+bin_lab  <- paste0(round(bin_lo, 1), " – ", round(bin_hi, 1)) # manually create the lag effect
+bin_mid  <- (bin_lo+bin_hi) / 2
+
+
+# --- mapping for site rate --- #
+leaflet_sites <- cd_map_ll |>
+  leaflet() |>
+  addProviderTiles(providers$Esri.WorldGrayCanvas) |>   # WorldGrayCanvas doesn't require API key
+  addPolygons(
+    fillColor   = ~pal_sites(sites_per_10k),
+    fillOpacity = 0.7,
+    color       = "white",   # district border color
+    weight      = 1,         # border line thickness
+    highlightOptions = highlightOptions(weight = 3, color = "black",
+                                        bringToFront = TRUE),
+    label = ~cd_label,       # shows on hover
+    
+    # all texts/labels shown once clicked
+    popup =  ~paste0(
+      "<b>", cd_label, "</b><br>",
+      "Fitness sites per 10k seniors: ", round(sites_per_10k, 1), "<br><hr>",
+      "Commercial gyms: ", n_commercial_gym, "<br>",
+      "YMCA/JCC: ", n_ymca_jcc, "<br>",
+      "NYC Parks Rec Centers: ", n_rec_center, "<br>",
+      "Older Adult Centers: ", n_older_adult_center, "<br>",
+      "Retirement Community Programs (NORC): ", n_norc
+    )
+  ) |>
+  addLegend(colors   = rev(pal_sites(bin_mid)),
+            labels   = rev(bin_lab),
+            title    = "Exercise sites<br>per 10k seniors<br>(quintiles)",
+            position = "bottomright"
+            )
+```
+
+### merged leaflet  
+```{r}
+sync(leaflet_falls, leaflet_sites)
+```
+
