@@ -20,7 +20,7 @@ library(sf)
 library(purrr)
 ```
   
-## Fall hospitalization data   
+## 1. Fall hospitalization data   
 
 
 ```{r fall data exploration, message = FALSE}
@@ -196,7 +196,7 @@ boro_trend |>
 ```
 
 
-## NYC Aging All Contracted Providers data: give me senior center data only with a real cd code  
+## 2. NYC Aging All Contracted Providers data: give me senior center data only with a real cd code  
 
 ### check raw data  
 
@@ -316,7 +316,7 @@ cd_df <-
   mutate(across(starts_with("n_"), \(x) replace_na(x, 0))) 
 ```
 
-## Merged table analysis  
+## 3. Merged fall counts and older adult centers: table analysis  
 
 ### turn counts into rates
 
@@ -350,7 +350,7 @@ count(center_df, ymca_jcc)
 ```
 
 
-## Park Structures data  
+## 4. Park Structures data  
 
 ### check the updated park structures data  
 
@@ -436,7 +436,7 @@ fall_rate_rec_count_df <-
 ```
   
   
-## YMCA and JCC  
+## 5. YMCA and JCC from OSM 
 
 ```{r ymca and jcc raw from osm, save data as an rds file}
 library(osmdata)
@@ -567,7 +567,7 @@ jcc_ymca_final <- y_nyc_clean |>
 #           ))
 ```
 
-## NYC fitness places: commercial gyms, park places, and jcc/ymca centers  
+## 6. NYC fitness places: commercial gyms, park places, and jcc/ymca centers  
 
 ### inspect and filter teammate's osm gym_cleand data  
 
@@ -688,5 +688,128 @@ site_cd_full <- fall_rate_rec_count_df |>
 #   "nyc_fitness_site_fall_count_mastersheet_20261203.csv"
 # )
 # )
+```
+
+## 7. `tidycensus` data to pull specific demographic data  
+
+### create a list of variables as keys to find tables in `tidycensus`  
+
+```{r label census table names with my own tags}
+library(tidycensus)
+
+# --- check nyc counties out (using county codes as keys) --- # 
+nyc_county <-  c("005", "047", "061", "081", "085")
+
+# --- define variable names of census tables--- # 
+acs_vars_list <- c(
+  # B17001: poverty status, 65–74 (1) and 75+ (2): male and female
+  pov_65to74_m1    = "B17001_015", pov_75_m2    = "B17001_016",
+  pov_65to74_f1    = "B17001_029", pov_75_f2    = "B17001_030",
+  nopov_65to74_m1  = "B17001_044", nopov_75_m2  = "B17001_045",
+  nopov_65to74_f1  = "B17001_058", nopov_75_f2  = "B17001_059",
+  
+  # B09021: living arrangements, 65+
+  all_65_B09021      = "B09021_022", 
+  alone65            = "B09021_023",
+  
+  # B18105: ambulatory difficulty, 65–74 (1) and 75+ (2): femal and male
+  walk_65to74_m1   = "B18105_013", nowalk_65to74_m1 = "B18105_014",
+  walk_75_m2       = "B18105_016", nowalk_75_m2     = "B18105_017",
+  walk_65to74_f1   = "B18105_029", nowalk_65to74_f1 = "B18105_030",
+  walk_75_f2       = "B18105_032", nowalk_75_f2     = "B18105_033"
+  
+)
+
+# --- download nyc related data with the variables created, with this scope, from 2019-2023 --- #
+# get_acs(geography = "tract", 
+#         state = "NY", county = nyc_county,
+#         variables = acs_vars_list, 
+#         year = 2023, 
+#         survey = "acs5") |> 
+#   write_rds(here("data_import", "fall_prevention", "processed",
+#                  "acs5_2018to2023_nyc_tracts.rds"
+#                  ))
+
+acs_nyc_tract <- read_rds(here("data_import", "fall_prevention", "processed",
+                 "acs5_2018to2023_nyc_tracts.rds"
+                 ))
+```
+
+### Convert the tract df into map data: assign each tract to a community district (cd)  
+
+```{r tract and cd data}
+library(tigris)
+options(tigris_use_cache = TRUE) # caching data
+
+# --- convert the tract data into multipolygon map data ---
+nyc_tract_sf <- tracts(
+  state = "NY", county = nyc_county,
+  year = 2023,
+  cb = TRUE # simplified version
+) |> 
+  select(GEOID) |> # grab the key
+  st_transform(2263)
+
+# --- join the cd_all (cd information) by location --- #
+nyc_tract_cd <- nyc_tract_sf |> 
+  st_join(cd_all, largest = TRUE) |>  # make sure no tract gets counted twice
+  st_drop_geometry()
+
+# --- filter the nyc tract data to be only within the community district --- #
+nyc_tract_cd <- nyc_tract_cd |> 
+  filter(boro_cd %% 100 <= 18)
+
+# --- check who and how many got dropped from the total population table in B09021--- #
+acs_nyc_tract |>
+  filter(variable == "all_65_B09021") |>
+  anti_join(nyc_tract_cd, by = "GEOID") |>
+  summarise(tracts_dropped = n(), seniors_dropped = sum(estimate))
+```
+24 tracts are dropped in total which exclude 20 older adults from the master tract data.  
+
+### get the clean version of nyc acs tracts; merging boro_cd
+
+```{r join }
+acs_nyc_cd <- acs_nyc_tract |> 
+  inner_join(nyc_tract_cd, by = "GEOID") |> # keep filtered rows only
+  group_by(boro_cd, variable) |> 
+  summarise(estimate = sum(estimate), .groups = "drop") |> 
+  pivot_wider(
+    names_from = variable,
+    values_from = estimate
+  )
+```
+
+### do some calculations: convert counts to percentages  
+
+```{r acs nyc data converted to percentages}
+acs_nyc_cd_pct <- acs_nyc_cd |> 
+  mutate(
+    # denominator first
+    pop_65_pov      = pick(starts_with("pov_"),  starts_with("nopov_")) |> rowSums(),
+    pop_65_walk     = pick(starts_with("walk_"), starts_with("nowalk_")) |> rowSums(),
+    
+    # calculate percentages:
+    pct_poverty_65   = (pick(starts_with("pov_"))  |> rowSums()) / pop_65_pov  * 100,
+    pct_walk_diff_65 = (pick(starts_with("walk_")) |> rowSums()) / pop_65_walk * 100,
+    pct_alone_65     = alone65 / all_65_B09021 * 100
+  ) |> relocate(starts_with("pct_"), .after = "boro_cd")
+```
+
+
+### merge into a master sheet  
+
+```{r ultra mastersheet}
+acs_cd_master <- site_cd_full |> 
+  left_join(acs_nyc_cd_pct, by = "boro_cd")
+
+acs_cd_master |>
+  select(pct_poverty_65, pct_alone_65, pct_walk_diff_65) |>
+  summary() |> 
+  knitr::kable()
+
+# write_csv(acs_cd_master,
+#           here("data_import", "fall_prevention", "processed",
+#                "nyc_fall_fitness_acs_master_20261204.csv"))
 ```
 
