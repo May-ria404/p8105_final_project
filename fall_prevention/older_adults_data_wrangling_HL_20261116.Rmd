@@ -1,7 +1,12 @@
 ---
 title: "Fall Prevention and Fitness Resources in NYC"
 author: "Hongtong Lin"
-output: html_document
+output: 
+  html_document:
+    toc: TRUE
+    toc_float: TRUE
+  github_document:
+    html_preview: FALSE
 ---
 
 ```{r setup, include=FALSE}
@@ -9,15 +14,324 @@ knitr::opts_chunk$set(echo = TRUE)
 
 library(tidyverse)
 library(ggplot2)
+library(here)
+library(scales)
 ```
   
-## Data exploration  
+## Fall hospitalization data   
 
+
+```{r fall data exploration, message = FALSE}
+fall_df <- 
+  read_csv(here("data_import", 
+                "fall_prevention",
+                "NYC EH Data Portal - Fall-related hospitalizations (age 65) (filtered).csv"))
+
+dim(fall_df)                 # rows x columns
+glimpse(fall_df)             # column names, types, first values
+fall_df |> slice_head(n = 3) # a few real rows
+```
+  
+### tidy up fall data  
+
+```{r tidy up fall data}
+fall_df |> 
+  count(TimePeriod, GeoTypePretty) # confirm the overall structure
+
+fall_clean <- 
+  fall_df |>
+  janitor::clean_names() |>              
+  rename(falls_n    = number,
+         falls_rate = rate_per_100_000_age_65,
+         year       = time_period) |>
+  mutate(pop65 = falls_n / falls_rate * 1e5) # 65+ older adults population
+```
+  
+### yearly trend table checked  
+
+```{r yearly trend table checked}
+fall_trend <- 
+  fall_clean |>
+  filter(geo_type_pretty %in% c("Citywide", "Borough")) |>
+  select(year, geography, falls_n, falls_rate)
+
+# during covid (2020-2021), there might be dips in hospitalizations because people avoided going to hospitals that time.
+# confirm the dips:
+
+fall_trend |>
+  ggplot(aes(x = year, y = falls_rate, color = geography)) +
+  geom_line() + 
+  geom_point()
+```
+  
+### Community District data pooled  
+
+```{r Community District data pooled}
+fall_cd <- 
+  fall_clean |>
+  filter(geo_type_pretty == "CD") |>
+  group_by(
+    boro_cd = as.integer(geo_id), 
+    cd_name = geography, 
+    borough) |>
+  summarise(
+    falls_n    = sum(falls_n),
+    pop65_yrs  = sum(pop65),                     # person-years at risk
+    falls_rate = falls_n / pop65_yrs * 1e5,      # pooled 2019–2023 rate
+    pop65      = pop65_yrs / n_distinct(year),   # average yearly 65+ population
+    .groups = "drop"
+  )
+```
+
+### check if covid period affects hospitalization rate  
+
+```{r check if covid period affects hospitalization rate}
+fall_cd_nocovid <- 
+  fall_clean |>
+  filter(
+    geo_type_pretty == "CD", 
+    !year %in% c(2020, 2021)) |>
+  group_by(boro_cd = as.integer(geo_id)) |>
+  summarise(rate_nocovid = sum(falls_n) / sum(pop65) * 1e5, 
+            .groups = "drop")
+
+
+# #Because fall-related hospitalizations dipped in 2020–2021, 
+# we recomputed district rates excluding those years; 
+# rankings were nearly identical (Spearman ρ = 0.986), so we report pooled 2019–2023 rates.
+
+fall_cd |>
+  left_join(fall_cd_nocovid, by = "boro_cd") |>
+  summarise(spearman = cor(falls_rate, rate_nocovid, method = "spearman")) 
+```
+  
+  
+### polish the final plot
+```{r falls-trend, fig.width = 8, fig.height = 5}
+
+# --- boroughs and citywide benchmark ---
+boro_trend <- 
+  fall_trend |> 
+  filter(geography != "New York City")
+
+nyc_trend  <- 
+  fall_trend |> 
+  filter(geography == "New York City")
+
+nyc_2023 <- 
+  nyc_trend |> 
+  filter(year == 2023) |> 
+  pull(falls_rate)
+
+
+# --- colorbind friendly colors assignment ---
+oi <- palette.colors(palette = "Okabe-Ito", names = TRUE)
+
+boro_colors <- c(
+  "Bronx"         = oi[["vermillion"]],
+  "Brooklyn"      = oi[["bluishgreen"]],
+  "Manhattan"     = oi[["blue"]],
+  "Queens"        = oi[["reddishpurple"]],
+  "Staten Island" = oi[["skyblue"]]
+)
+
+
+
+
+nyc_label_y <-
+  nyc_trend |> 
+  filter(year %in% 2022:2023) |> pull(falls_rate) |> mean()
+
+
+boro_trend |> 
+  ggplot(aes(x = year, y = falls_rate,
+             color = geography, shape = geography)) +
+
+  # shaded COVID years (drawn first so it sits behind the lines)
+  annotate("rect", xmin = 2019.5, xmax = 2021.5, ymin = -Inf, ymax = Inf,
+           fill = "grey90") +
+  annotate("text", x = 2020.5, y = Inf, label = "COVID-19 years\n(2020–2021)",
+         vjust = 1.3, size = 3.2, color = "grey40") +
+  
+  # borough lines + points (in the legend)
+  geom_line(linewidth = 0.8) +
+  geom_point(size = 2) +
+
+  # NYC benchmark: separate layer, black dashed, not in the legend
+  geom_line(data = nyc_trend, aes(x = year, y = falls_rate),
+            inherit.aes = FALSE,
+            color = "black", linetype = "dashed", linewidth = 0.9) +
+  annotate("text", x = 2022.5, y = nyc_label_y - 30,
+         label = "NYC overall", size = 3.3, vjust = 1, fontface = "italic") +
+
+
+  # scales
+  scale_color_manual(values = boro_colors) +
+  scale_shape_manual(values = c(16, 17, 15, 18, 8)) +
+  scale_x_continuous(breaks = 2019:2023) +
+  scale_y_continuous(labels = comma) +
+
+  labs(
+    title    = "Fall-related hospitalizations among older adults, 2019–2023",
+    subtitle = "Rate per 100,000 residents aged 65+, by borough",
+    x = NULL, y = "Falls per 100,000 (65+)",
+    color = "Borough", shape = "Borough",
+    caption  = "Shaded area: 2020–2021 (COVID-19). Each point is an annual rate.\nSource: NYC Environment & Health Data Portal"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.title         = element_text(face = "bold"),
+    plot.caption       = element_text(size = 8.5, color = "grey45", hjust = 0),
+    panel.grid.minor   = element_blank(),
+    legend.position    = "right"
+  )
+```
+
+
+## NYC Aging All Contracted Providers data: give me senior center data only with a real cd code  
+
+### check raw data  
+
+```{r aging data check, message = FALSE}
+aging_df <- 
+  read_csv(here("data_import", 
+                "fall_prevention",
+                "Department_for_the_Aging_(NYC_Aging)_-_All_Contracted_Providers_20261116.csv")) |> 
+  janitor::clean_names()
+
+dim(aging_df)
+names(aging_df)
+count(aging_df, provider_type, sort = TRUE)
+glimpse(aging_df)
+```
+
+### tidy up data  
+
+```{r }
+center_df <- 
+  aging_df |> 
+  filter(str_detect(provider_type, "OLDER ADULT CENTER | RETIREMENT COMMUNITY")) |> 
+  mutate(site_type = 
+    if_else(
+      str_detect(provider_type, "OLDER ADULT"), "older_adult_center",
+      "norc"
+    )
+  )
+
+count(center_df, site_type)
+
+sum(is.na(center_df$bin)) # only 2 missing, so BIN can be taken as the key
+
+```
+
+### filter out distinct physical sites  
+
+```{r find distinct sites}
+
+# NYC uses these placeholder BINs when the real building number is unknown
+placeholder_bins <- c(1000000, 2000000, 3000000, 4000000, 5000000)
+
+# handle these missing values
+center_df <- 
+  center_df |>
+  mutate(bin_clean = if_else(bin %in% placeholder_bins, NA, bin))
+
+# check sites with no real Bin
+center_df |>
+  filter(is.na(bin_clean)) |>
+  select(site_type, program_name, program_address, borough, bin) 
+
+# show me the duplicated sites: 6 rows, 3 sites in total
+center_df |>
+  filter(!is.na(bin_clean)) |>
+  group_by(site_type, bin_clean) |>
+  filter(n() > 1) |>
+  select(site_type, bin_clean, program_name, program_address) |>
+  arrange(bin_clean) # sorts by BIN
+
+# show me only the distinctive sites
+center_df <- 
+  bind_rows(
+    center_df |>
+      filter(!is.na(bin_clean)) |>
+      distinct(site_type, bin_clean, .keep_all = TRUE),
+    center_df |>
+      filter(is.na(bin_clean))
+)
+
+count(center_df, site_type)
+```
+
+### check district codes really match the real districts  
+
+```{r check district codes before combining}
+
+# what codes are there in this data set 
+center_df |>
+  count(community_board) |>
+  print(n = Inf)
+
+# which centers would fail to match a real district?  
+center_df |>
+  filter(is.na(community_board) | !community_board %in% fall_cd$boro_cd) |>
+  select(site_type, program_name, program_address, borough, community_board)
+
+# from NYC Boundaries Map, find the real CD code for these two sites
+center_df <- 
+  center_df |>
+  mutate(community_board = case_when(
+    program_name == "New Dorp Beach OAC"         ~ 502,  # Staten Island 2
+    program_name == "RAICES Astoria Social Club" ~ 401,  # Queens 1
+    .default = community_board                           # every other row keeps its original code
+  ))
+```
+  
+### Attach site data to the falls data  
 
 ```{r}
+# convert to a reading friendly table
+center_counts <- 
+  center_df |>
+  count(community_board, site_type) |>
+  pivot_wider(
+    names_from = site_type, 
+    values_from = n,
+    names_prefix = "n_", values_fill = 0) |>
+  rename(boro_cd = community_board)
 
+# left join to the fall_cd data 
+cd_df <- 
+  fall_cd |>
+  left_join(center_counts, by = "boro_cd") |>
+  
+  # anonymous function to replace any x with NA value to 0
+  mutate(across(starts_with("n_"), \(x) replace_na(x, 0))) 
+```
 
+## Merged table analysis  
 
+### turn counts into rates
 
+```{r turn counts into rates}
+cd_df <- 
+  cd_df |>
+  mutate(
+    oac_per_10k      = n_older_adult_center / pop65 * 1e4,
+    oac_norc_per_10k = (n_older_adult_center + n_norc) / pop65 * 1e4,
+    cd_label = str_c(cd_name, ", ", borough)
+  ) |> 
+  relocate(cd_label)
+```
+  
+### flag YMCA/JCC gyms that might be counted twice in OpenStreetMap data  
+
+```{r find ymca and jcc centers}
+center_df <- 
+  center_df |>
+  mutate(ymca_jcc = str_detect(str_c(program_name, " ", sponsor_name),
+                               regex("YMCA|Y\\.M\\.C\\.A|JCC|Jewish Community",
+                                     ignore_case = TRUE)))
+
+count(center_df, ymca_jcc)
 ```
 

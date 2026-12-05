@@ -1,0 +1,29 @@
+---
+title: "cumc_students_workout_planner"
+author: "Shiyu KANG"
+date: "2026-11-30"
+output: html_document
+runtime: shiny
+---
+
+## data_importing
+```{r}
+library(tidyverse)
+library(shiny)
+
+gyms = read_csv("nearby_gyms.csv", show_col_types = FALSE)
+hours = read_csv("hours.csv", show_col_types = FALSE)
+routes = read_csv("transit_estimates.csv", show_col_types = FALSE)
+
+# Each row describes one gym on one day of the week.
+schedule = hours |>
+  left_join(gyms, by = "gym_id") |>
+  left_join(routes, by = "gym_id") |>
+  mutate(one_way = motion_minutes + if_else(paid_trip, 6, 0))
+```
+
+## 
+```{r}
+
+```
+
