@@ -2,7 +2,7 @@
 title: "nyc_gym_main"
 author: "Xieyu Liu"
 date: "2026-11-19"
-output: github_document
+output: html_document
 ---
 
 ```{r setup, include=FALSE}
@@ -14,6 +14,8 @@ library(tidyverse)
 library(jsonlite)
 library(sf)
 library(tidycensus)
+library(leaflet)
+library(htmltools)
 ```
 
 ## Data cleaning: OSM fitness facilities
@@ -81,13 +83,14 @@ population_by_age = readRDS("descriptive_gym_analysis/population_by_age.rds")
 
 
 ```{r}
-# Spatially join gym facilities with census tracts
-gym_sf = st_as_sf(gym_clean, 
-                  coords = c("lon","lat"), 
-                  crs = 4326,
-                  remove = F) # Convert gym coordinates into spatial points
+gym_sf = gym_clean |>
+  st_as_sf(coords = c("lon","lat"), 
+           crs = 4326,
+           remove = F)# Convert gym longitude and latitude coordinates into spatial point features
+```
 
-
+Map NYC boroughs, neighborhood boundaries, and gym locations
+```{r}
 ggplot()+
   geom_sf(
     data = boro_sf,
@@ -124,8 +127,7 @@ ggplot()+
   labs(
     title = "Fitness facilities across NYC boroughs",
     x = "Longitude",
-    y = "Latitude",
-    fill = "Borough"
+    y = "Latitude"
   )+
   theme_minimal()+
   theme(
@@ -134,29 +136,30 @@ ggplot()+
   )
 ```
 
-
+Calculate gym density
 ```{r}
-st_crs(tract_geo)
+tract_geo = tract_geo|>
+  st_transform(crs = 4326) # Transform census tract geometry to WGS84
 
-tract_geo = st_transform(tract_geo, crs = 4326) # Transform census tract geometry to WGS84
 
-gym_tract = st_join(
-  gym_sf,
+gym_tract = gym_sf|>
+  st_join(
   tract_geo,
   join = st_within,
   left = T
-) # Assign each gym facility to its corresponding census tract and NTA
+  ) # Assign each gym facility to its corresponding census tract and NTA
 
 
-# Count gym facilities by neighborhood
 gym_count = gym_tract|>
   st_drop_geometry()|>
   filter(!is.na(ntaname))|>
-  count(ntaname, name = "n_facilities")
+  count(ntaname, name = "n_facilities") # Count gym facilities by neighborhood
 
-# Calculate population by NTA
+
 nta_pop = tract_geo|>
-  left_join(population_by_age |> filter(category == "total"),
+  left_join(
+    population_by_age |> 
+      filter(category == "total"),
             by = "GEOID")|>
   filter(!is.na(ntaname))|>
   group_by(ntaname)|>
@@ -165,9 +168,9 @@ nta_pop = tract_geo|>
     population = sum(estimate),
     moe = moe_sum(moe, estimate),
     .groups = "drop"
-  )
+  )# Aggregate total population and margin of error from census tracts to neighborhoods
 
-# calculate gym rate
+
 nta_gym_rate = nta_pop|>
   left_join(gym_count, by = "ntaname")|>
   mutate(
@@ -178,7 +181,79 @@ nta_gym_rate = nta_pop|>
       n_facilities / population * 10000
     ),
     low_population = population < 1000
-  )
+  )# Combine gym counts and population data, then calculate gyms per 10,000 residents
 ```
 
+Map gym density
+```{r}
+pal = colorNumeric(
+  palette = c("#FFF3D6", "#FF0000"),
+  domain = nta_gym_rate|>
+    filter(!low_population,!is.na(gym_rate))|>
+    pull(gym_rate),
+  na.color = "#555555"
+)# create a color scale using only neighborhoods with sufficient population
+
+
+nta_gym_interactive = nta_sf |>
+  left_join(
+    nta_gym_rate |>
+      st_drop_geometry() |>
+      select(ntaname, gym_rate, low_population, n_facilities, population),
+    by = "ntaname"
+  ) |>
+  mutate(
+    map_color = case_when(
+      is.na(low_population) ~ "#555555",
+      low_population == TRUE ~ "#D1D5DB",
+      T ~ pal(gym_rate)
+    ),
+    rate_text = case_when(
+      is.na(gym_rate) ~ "NA (cannot calculate)",
+      T ~ str_glue("{round(gym_rate, 2)} per 10,000 people")
+    ),
+    note = case_when(
+      low_population ~ "<br><i>Low population (excluded from comparison)</i>",
+      is.na(low_population) ~ "<br><i>No Census tract match<i/>",
+      T ~ ""
+    ),
+    hover_label = str_glue(
+      "<b>{ntaname}</b><br>",
+      "Population:{format(population, big.mark = ",")}<br>",
+      "Gym facilities: {n_facilities}<br>",
+      "Gym rate: {rate_text}{note}"
+    )
+)# join gym access measures back to neighborhood polygons and create display variables
+
+leaflet(nta_gym_interactive) |>
+  addTiles() |>
+  addPolygons(
+    fillColor = ~map_color,
+    fillOpacity = 0.85,
+    color = "white",
+    weight = 1,
+    label = ~lapply(hover_label, HTML),
+    popup = ~lapply(hover_label, HTML),
+    highlightOptions = highlightOptions(
+      weight = 3,
+      color = "#333333",
+      fillOpacity = 1,
+      bringToFront = TRUE
+    )
+  ) |>
+  addLegend(
+    position = "bottomright",
+    pal = pal,
+    values = ~gym_rate[!low_population & !is.na(gym_rate)],
+    title = "Gyms per 10,000 people",
+    opacity = 0.85
+  ) |>
+  addLegend(
+    position = "bottomleft",
+    colors = c("#D1D5DB", "#555555"),
+    labels = c("Population < 1,000", "No Census tract match"),
+    title = "Excluded areas",
+    opacity = 0.85
+  )# Draw an interactive choropleth map of gym facilities per 10,000 resideents
+```
 
