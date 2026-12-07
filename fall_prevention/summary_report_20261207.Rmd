@@ -84,16 +84,20 @@ Overall, NYC had an average of around 1,500 falls per 100,000 65+ adults. There 
 read_rds(here("fall_prevention", "images", "synced_plotly_fall_site.rds")) |> 
   layout(autosize = TRUE, height = 500)
 ```
-<p style="color: #6c757d; font-size: 0.9em; font-style: italic; text-align: center; margin-top: 8px;">
-  Figure 2: Synced Maps of Fall Rates and Exercise Sites
-</p>
-</div>
 
-The map fits the fall rate patterns we saw in the line plot: Staten Island somehow had the severe fall hospitalizations.  
+<p style="color: #6c757d; font-size: 0.9em; font-style: italic; text-align: center; margin-top: 8px;">
+
+Figure 2: Synced Maps of Fall Rates and Exercise Sites
+
+</p>
+
+The map fits the fall rate patterns we saw in the line plot: Staten Island somehow had the severe fall hospitalizations.
 
 ### Modeling: Negative Binomial Analysis  
 
+
 **Poisson Modeling**
+
 ```{r poisson, echo = FALSE, message = FALSE}
 cd_master <- read_csv(
   here("data_import", "fall_prevention", "processed",
@@ -119,9 +123,10 @@ broom::tidy(mod1_pois, exponentiate = TRUE, conf.int = TRUE) |>
 # --- check overdispersion to see if Poisson is a good fit or not --- #
 print(str_c("Pearson Dispersion: ", sum(residuals(mod1_pois, type = "pearson")^2) / df.residual(mod1_pois)))
 ```
-Overdisperion was spotted in the Poisson Model. Let's switch to Negative Binomial anlaysis.  
-<br><br>
-**Negative Binomial Analysis before Adjustment**  
+
+Overdisperion was spotted in the Poisson Model. Let's switch to Negative Binomial anlaysis.\
+<br><br> **Negative Binomial Analysis before Adjustment**
+
 ```{r NB no adjustment, message=FALSE, echo=FALSE}
 options(pillar.sigfig = 5)
 
@@ -136,12 +141,14 @@ AIC(mod1_pois, mod1_nb) |> knitr::kable()
 broom::tidy(mod1_nb, exponentiate = TRUE, conf.int = TRUE) |> 
   knitr::kable()
 ```
+
 - Through the Akaike information criterion (AIC) check, the Negative Binomial (NB) model had a lower AIC compared to the Poisson model, so the NB model is a better model here.\
-- Before any addition of other predictors, there was no association between the total exercise sites per 10,000 with the fall rate.  
+- Before any addition of other predictors, there was no association between the total exercise sites per 10,000 with the fall rate.
 
 <br><br><br>
 
 **Negative Binomial Analysis with Adjustment**
+
 ```{r NB with adjustment }
 mod2_nb <- MASS::glm.nb(falls_n ~ total_per_10k + pct_poverty_65 + pct_alone_65 + offset(log(pop65_yrs)), data = cd_mod)
 
@@ -151,8 +158,9 @@ mod3_nb <- MASS::glm.nb(falls_n ~ total_per_10k + pct_poverty_65 + pct_alone_65 
 
 mod3_nb |> broom::tidy(exponentiate = TRUE, conf.int = TRUE)|> knitr::kable()
 ```
-<br>
-**Collinearity Check**
+
+<br> **Collinearity Check**
+
 ```{r collinearity and VIF in the full models, echo = FALSE}
 cd_mod |>
   select(total_per_10k, pct_poverty_65, pct_alone_65, pct_walk_diff_65) |>
@@ -183,23 +191,33 @@ car::vif(mod3_nb) |>
   kable(format = "html", escape = FALSE) |>  # escape = FALSE so the color code works
   kable_styling(full_width = FALSE)
 ```
+
 - Poverty and walking difficulty were highly correlated (r = 0.90), so their separate effects in Model 3 could not be distinguished.
-- VIF > 5 for pct_poverty_65 and pct_walk_diff shows that the separate effects of the latter two in Model 3 should not be interpreted.  
+- VIF \> 5 for pct_poverty_65 and pct_walk_diff shows that the separate effects of the latter two in Model 3 should not be interpreted.
 
 ### Quadrant Plot:  
+
+
 #### Where in NYC has a higher fall rate with a lower access, and where has a lower fall rate with a lower access?  
+
 
 ```{r, echo =FALSE, message = FALSE, warning=FALSE}
 readRDS(here("fall_prevention", "images", "quadrant_plotly.rds"))|> 
   layout(autosize = TRUE, height = 500)
 ```
+
 <p style="color: #6c757d; font-size: 0.9em; font-style: italic; text-align: center; margin-top: 8px;">
-<br>
-  Figure 3: Quadrant Plot of Fall Hospitalization Rate v.s. Exercise Places.
+
+<br> Figure 3: Quadrant Plot of Fall Hospitalization Rate v.s. Exercise Places.
+
 </p>
+
 </div>
+
 <br>
-<p> <strong>Low fall rate, Low access:</strong> </p>
+
+<p><strong>Low fall rate, Low access:</strong></p>
+
 ```{r quad df, message=FALSE, warning=FALSE, echo=FALSE}
 quad_df <- read_csv(here("data_import", "fall_prevention", "processed", "quad_master_20261207.csv"))
 quad_df |>
@@ -215,5 +233,5 @@ quad_df |>
   knitr::kable()
 ```
 
-- Bronx has the higher falls with lower access to exercise places.  
+- Bronx has the higher falls with lower access to exercise places.\
 - Of the 17 districts with lower fall rates and lower access to exercise sites, 14 were in Queens and Brooklyn (8 of Queens' 14 districts); none were in Staten Island.
