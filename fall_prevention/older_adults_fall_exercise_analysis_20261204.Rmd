@@ -31,7 +31,7 @@ cd_master <- read_csv(
        "nyc_fall_fitness_acs_master_20261204.csv")
 ) |> 
   mutate(
-    n_sites_total = n_commercial_gym + n_ymca_jcc + n_rec_center + n_older_adult_center,
+    n_sites_total = n_commercial_gym + n_ymca_jcc + n_rec_center + n_older_adult_center + n_norc,
     sites_per_10k = (n_sites_total / pop65) * 10000
   )
 
@@ -135,7 +135,218 @@ leaflet_sites <- cd_map_ll |>
 ```
 
 ### merged leaflet  
-```{r}
+```{r leaflet merged side by side, synced}
 sync(leaflet_falls, leaflet_sites)
+```
+  
+## Modeling  
+
+### Modifying the dataframe  
+
+```{r mutating the data frame}
+cd_mod <- cd_master |> 
+  mutate(
+  total_per_10k = n_sites_total / pop65 * 10000
+)
+
+cd_mod |> 
+  select(
+    falls_n, pop65_yrs, total_per_10k, pct_poverty_65,
+    pct_alone_65, pct_walk_diff_65
+  ) |> 
+  summary() |> 
+  anyNA()
+```
+No NA found in the selected columns. Ok to proceed to modeling.  
+
+### Raw Poisson without adjustment  
+```{r Poisson PMF; each row's fall count follows a Possion distribution}
+
+# --- offset function turns counts into counts/person-year, a rate --- #
+mod1_pois <- glm(falls_n ~ total_per_10k + offset(log(pop65_yrs)), family = poisson, data = cd_mod)
+
+# --- converts from log scale into incidence rate ratios --- #
+broom::tidy(mod1_pois, exponentiate = TRUE, conf.int = TRUE)
+
+# --- check overdispersion to see if Poisson is a good fit or not --- #
+sum(residuals(mod1_pois, type = "pearson")^2) / df.residual(mod1_pois)
+```
+Disperson = 135, way larger than 1; switch to negative binomial model.  
+
+### Negative Binomial modeling before adjustment  
+
+```{r}
+options(pillar.sigfig = 5)
+
+mod1_nb <- MASS::glm.nb(falls_n ~ total_per_10k + offset(log(pop65_yrs)), data = cd_mod)
+
+broom::tidy(mod1_nb, exponentiate = TRUE, conf.int = TRUE)
+
+sum(residuals(mod1_nb, type = "pearson")^2) / df.residual(mod1_nb)
+
+mod1_nb$theta
+AIC(mod1_pois, mod1_nb)
+```
+  
+Poisson models showed substantial overdispersion (Pearson χ²/df = 134.5), so negative binomial regression was used (χ²/df = 1.08)
+
+
+```{r}
+cd_mod |>
+  select(total_per_10k, pct_poverty_65, pct_alone_65, pct_walk_diff_65) |>
+  summary()
+
+# Model 2: + poverty and living alone (clear confounders)
+mod2_nb <- MASS::glm.nb(falls_n ~ total_per_10k + pct_poverty_65 + pct_alone_65 +
+                          offset(log(pop65_yrs)),
+                        data = cd_mod)
+
+# Model 3: + walking difficulty (possible mediator, so kept as a separate step)
+mod3_nb <- MASS::glm.nb(falls_n ~ total_per_10k + pct_poverty_65 + pct_alone_65 +
+                          pct_walk_diff_65 + offset(log(pop65_yrs)),
+                        data = cd_mod)
+
+broom::tidy(mod2_nb, exponentiate = TRUE, conf.int = TRUE)
+broom::tidy(mod3_nb, exponentiate = TRUE, conf.int = TRUE)
+```
+
+
+```{r}
+# Units to report: access per 5 places per 10k; covariates per 10 percentage points
+scale_k <- c(total_per_10k = 5, pct_poverty_65 = 10,
+             pct_alone_65 = 10, pct_walk_diff_65 = 10)
+
+rr_table <- list(`Model 1` = mod1_nb, `Model 2` = mod2_nb, `Model 3` = mod3_nb) |>
+  # tidy WITHOUT exponentiate: keep the log scale so we can multiply by k first
+  map_dfr(\(m) broom::tidy(m, conf.int = TRUE), .id = "model") |>
+  filter(term != "(Intercept)") |>
+  mutate(
+    k     = unname(scale_k[term]),
+    rr    = exp(estimate * k),     # RR for k units = exp(k * beta)
+    lo    = exp(conf.low * k),
+    hi    = exp(conf.high * k),
+    rr_ci = sprintf("%.2f (%.2f–%.2f)", rr, lo, hi)
+  ) |>
+  select(model, term, rr_ci) |>
+  pivot_wider(names_from = model, values_from = rr_ci)
+
+rr_table
+
+# Collinearity check: how strongly do poverty and walking difficulty move together?
+cor(cd_mod$pct_poverty_65, cd_mod$pct_walk_diff_65)
+```
+
+```{r}
+# Which districts are the far-out points on access?
+cd_mod |>
+  arrange(desc(total_per_10k)) |>
+  select(cd_label, total_per_10k, falls_rate) |>
+  head(5)
+
+# Model 2 with log2(access): RR = change in fall rate per DOUBLING of access.
+# This pulls in the long right tail, so a few districts can't dominate the slope.
+# (OK to take the log because the minimum is 1.12, so there are no zeros.)
+mod2_nb_log <- MASS::glm.nb(falls_n ~ log2(total_per_10k) + pct_poverty_65 +
+                              pct_alone_65 + offset(log(pop65_yrs)),
+                            data = cd_mod)
+
+broom::tidy(mod2_nb_log, exponentiate = TRUE, conf.int = TRUE) |> print(width = Inf)
+```
+
+
+```{r}
+# The course-standard approach: linear regression on the rate itself.
+# Every district counts equally here, whatever its size.
+mod2_lm <- lm(falls_rate ~ total_per_10k + pct_poverty_65 + pct_alone_65,
+              data = cd_mod)
+
+broom::tidy(mod2_lm, conf.int = TRUE) |> print(width = Inf)
+
+# To compare with the NB rate ratio: express the slope as a % of the average rate
+coef(mod2_lm)["total_per_10k"] / mean(cd_mod$falls_rate) * 100
+```
+
+```{r}
+mod2_types <- MASS::glm.nb(falls_n ~ oac_norc_per_10k + rec_per_10k +
+                             commerical_gym_per_10k + jcc_ymca_per_10k +
+                             pct_poverty_65 + pct_alone_65 +
+                             offset(log(pop65_yrs)),
+                           data = cd_mod)
+
+broom::tidy(mod2_types, exponentiate = TRUE, conf.int = TRUE) |> print(width = Inf)
+
+cd_mod |>
+  select(oac_norc_per_10k, rec_per_10k, commerical_gym_per_10k, jcc_ymca_per_10k) |>
+  cor() |>
+  round(2)
+```
+
+
+```{r}
+cd_mod <- cd_mod |>
+  mutate(any_rec = as.integer(n_rec_center > 0))
+
+# Targeting check: are rec-center districts poorer to begin with?
+cd_mod |>
+  group_by(any_rec) |>
+  summarise(n_districts  = n(),
+            mean_poverty = mean(pct_poverty_65),
+            mean_walk    = mean(pct_walk_diff_65),
+            mean_falls   = mean(falls_rate))
+
+# Same type-specific model, with any_rec in place of rec_per_10k.
+# RR for any_rec = fall rate in districts WITH a rec center vs districts WITHOUT one
+mod2_types_bin <- MASS::glm.nb(falls_n ~ oac_norc_per_10k + any_rec +
+                                 commerical_gym_per_10k + jcc_ymca_per_10k +
+                                 pct_poverty_65 + pct_alone_65 +
+                                 offset(log(pop65_yrs)),
+                               data = cd_mod)
+
+broom::tidy(mod2_types_bin, exponentiate = TRUE, conf.int = TRUE) |> print(width = Inf)
+```
+
+
+```{r}
+med_access <- median(cd_mod$total_per_10k)
+med_falls  <- median(cd_mod$falls_rate)
+
+quad_df <- cd_mod |>
+  mutate(
+    quadrant = case_when(
+      falls_rate >= med_falls & total_per_10k <  med_access ~ "High falls, low access",
+      falls_rate >= med_falls & total_per_10k >= med_access ~ "High falls, high access",
+      falls_rate <  med_falls & total_per_10k <  med_access ~ "Low falls, low access",
+      TRUE                                                  ~ "Low falls, high access"
+    ),
+    # text shown when you hover over a point (<br> = line break in plotly)
+    hover = str_c(cd_label,
+                  "<br>Falls per 100k: ", round(falls_rate),
+                  "<br>Places per 10k seniors: ", round(total_per_10k, 1))
+  )
+
+quad_plot <- quad_df |>
+  ggplot(aes(x = total_per_10k, y = falls_rate, color = quadrant, text = hover)) +
+  geom_point(size = 2.5) +
+  geom_vline(xintercept = med_access, linetype = "dashed", color = "grey50") +
+  geom_hline(yintercept = med_falls,  linetype = "dashed", color = "grey50") +
+  # log scale: a few Manhattan districts (up to 58) would otherwise squash everyone else
+  scale_x_log10() +
+  # only the priority quadrant gets a strong color
+  scale_color_manual(values = c("High falls, low access"  = "#C0392B",
+                                "High falls, high access" = "grey60",
+                                "Low falls, low access"   = "grey75",
+                                "Low falls, high access"  = "grey85")) +
+  labs(x = "Exercise places per 10,000 adults 65+ (log scale)",
+       y = "Fall hospitalizations per 100,000 (65+, 2019–2023)",
+       color = NULL) +
+  theme_minimal()
+
+plotly::ggplotly(quad_plot, tooltip = "text")
+
+# The priority list: high-fall, low-access districts, worst first
+quad_df |>
+  filter(quadrant == "High falls, low access") |>
+  arrange(desc(falls_rate)) |>
+  select(cd_label, falls_rate, total_per_10k)
 ```
 
