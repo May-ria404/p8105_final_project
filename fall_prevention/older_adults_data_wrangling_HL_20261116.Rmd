@@ -19,9 +19,8 @@ library(scales)
 library(sf)
 library(purrr)
 ```
-  
-## 1. Fall hospitalization data   
 
+## 1. Fall hospitalization data
 
 ```{r fall data exploration, message = FALSE}
 fall_df <- 
@@ -33,8 +32,8 @@ dim(fall_df)                 # rows x columns
 glimpse(fall_df)             # column names, types, first values
 fall_df |> slice_head(n = 3) # a few real rows
 ```
-  
-### tidy up fall data  
+
+### tidy up fall data
 
 ```{r tidy up fall data}
 fall_df |> 
@@ -48,8 +47,8 @@ fall_clean <-
          year       = time_period) |>
   mutate(pop65 = falls_n / falls_rate * 1e5) # 65+ older adults population
 ```
-  
-### yearly trend table checked  
+
+### yearly trend table checked
 
 ```{r yearly trend table checked}
 fall_trend <- 
@@ -65,8 +64,8 @@ fall_trend |>
   geom_line() + 
   geom_point()
 ```
-  
-### Community District data pooled  
+
+### Community District data pooled
 
 ```{r Community District data pooled}
 fall_cd <- 
@@ -85,7 +84,7 @@ fall_cd <-
   )
 ```
 
-### check if covid period affects hospitalization rate  
+### check if covid period affects hospitalization rate
 
 ```{r check if covid period affects hospitalization rate}
 fall_cd_nocovid <- 
@@ -112,9 +111,9 @@ fall_cd |>
 #                 "processed",
 #                 "fall_data_cd_2019to2023.csv"))
 ```
-  
-  
+
 ### polish the final plot
+
 ```{r falls-trend, fig.width = 8, fig.height = 5}
 
 # --- boroughs and citywide benchmark ---
@@ -195,10 +194,9 @@ boro_trend |>
   )
 ```
 
+## 2. NYC Aging All Contracted Providers data: give me senior center data only with a real cd code
 
-## 2. NYC Aging All Contracted Providers data: give me senior center data only with a real cd code  
-
-### check raw data  
+### check raw data
 
 ```{r aging data check, message = FALSE}
 aging_df <- 
@@ -213,7 +211,7 @@ count(aging_df, provider_type, sort = TRUE)
 glimpse(aging_df)
 ```
 
-### tidy up data  
+### tidy up data
 
 ```{r }
 center_df <- 
@@ -232,7 +230,7 @@ sum(is.na(center_df$bin)) # only 2 missing, so BIN can be taken as the key
 
 ```
 
-### filter out distinct physical sites  
+### filter out distinct physical sites
 
 ```{r find distinct sites}
 
@@ -270,7 +268,7 @@ center_df <-
 count(center_df, site_type)
 ```
 
-### check district codes really match the real districts  
+### check district codes really match the real districts
 
 ```{r check district codes before combining}
 
@@ -293,8 +291,8 @@ center_df <-
     .default = community_board                           # every other row keeps its original code
   ))
 ```
-  
-### Attach site data to the falls data  
+
+### Attach site data to the falls data
 
 ```{r}
 # convert to a reading friendly table
@@ -316,7 +314,7 @@ cd_df <-
   mutate(across(starts_with("n_"), \(x) replace_na(x, 0))) 
 ```
 
-## 3. Merged fall counts and older adult centers: table analysis  
+## 3. Merged fall counts and older adult centers: table analysis
 
 ### turn counts into rates
 
@@ -330,8 +328,8 @@ cd_df <-
   ) |> 
   relocate(cd_label)
 ```
-  
-### flag YMCA/JCC gyms that might be counted twice in OpenStreetMap data  
+
+### flag YMCA/JCC gyms that might be counted twice in OpenStreetMap data
 
 ```{r find ymca and jcc centers}
 center_df <- 
@@ -349,10 +347,9 @@ count(center_df, ymca_jcc)
 #                 "older_adult_center_contract.csv"))
 ```
 
+## 4. Park Structures data
 
-## 4. Park Structures data  
-
-### check the updated park structures data  
+### check the updated park structures data
 
 ```{r park structures rough check filtered to active rec centers only}
 rec_center <- 
@@ -369,8 +366,8 @@ rec_center <-
 
 
 ```
-  
-### form the shape of each community district  
+
+### form the shape of each community district
 
 ```{r create community district shapes}
 cd <- 
@@ -384,9 +381,8 @@ cd <-
   
 cd |> slice_head(n =3)
 ```
-  
-  
-### put each rec center into the district map  
+
+### put each rec center into the district map
 
 ```{r merge the rec_center df to the cd map data}
 
@@ -412,7 +408,7 @@ rec_sites |>
 
   # write_csv(here("data_import", "fall_prevention", "processed", "rec_centers_sites.csv"))
 ```
-  
+
 ### count rec centers per district and left joined to the fall hospitalization df (cd_df)
 
 ```{r join the rec center counts and the fall hospitalization rate together}
@@ -434,9 +430,8 @@ fall_rate_rec_count_df <-
 #                 "processed",
 #                 "fall_hospitalization_rec_center_counts_merged.csv"))
 ```
-  
-  
-## 5. YMCA and JCC from OSM 
+
+## 5. YMCA and JCC from OSM
 
 ```{r ymca and jcc raw from osm, save data as an rds file}
 library(osmdata)
@@ -461,7 +456,7 @@ center_pattern <- "YMCA|YWHA|JCC|Jewish Community| Y$"
 #           "osm_ymca_jcc_raw_20261202.rds")
 # )
 ```
-  
+
 ### Extract tables with cols I need from raw OSM data
 
 ```{r Insepect and tidy OSM data}
@@ -508,7 +503,7 @@ y_all |>
   slice_head(n=3)
 ```
 
-### Keep places within NYC only. Check duplicates and junk  
+### Keep places within NYC only. Check duplicates and junk
 
 ```{r OSM JCC/YMCA data: check duplicates}
 # --- transform boundary data to map data --- #
@@ -540,8 +535,7 @@ y_nyc_clean <- y_nyc |>
   filter(is_repeat == FALSE)
 ```
 
-
-### keep only community center and sports/fitness centre in nyc  
+### keep only community center and sports/fitness centre in nyc
 
 ```{r final clean jcm/ymca fitness centers}
 jcc_ymca_final <- y_nyc_clean |> 
@@ -567,9 +561,9 @@ jcc_ymca_final <- y_nyc_clean |>
 #           ))
 ```
 
-## 6. NYC fitness places: commercial gyms, park places, and jcc/ymca centers  
+## 6. NYC fitness places: commercial gyms, park places, and jcc/ymca centers
 
-### inspect and filter teammate's osm gym_cleand data  
+### inspect and filter teammate's osm gym_cleand data
 
 ```{r get osm commerical gym in nyc data}
 y_pattern <- "YMCA|YWHA|JCC|Jewish Community| Y$"
@@ -633,7 +627,7 @@ fitness_sites <- fitness_sites |>
   filter(!is_repeat)
 ```
 
-### assign the sites to their corresponding district  
+### assign the sites to their corresponding district
 
 ```{r}
 # --- convert fitness sites to map data --- #
@@ -655,7 +649,7 @@ sites_cd <- fitness_map |>
   filter(region %in% "community district") 
 ```
 
-### count gyms and jcc/ymcas per district  
+### count gyms and jcc/ymcas per district
 
 ```{r count gyms and jcc/ymca places}
 site_counts <- sites_cd |> 
@@ -668,8 +662,8 @@ site_counts <- sites_cd |>
   )
 
 ```
-  
-### join the fitness sites to the fall_rate_rec_count data  
+
+### join the fitness sites to the fall_rate_rec_count data
 
 ```{r join all the tables as a fitness_site_fall_cout_mastersheet}
 site_cd_full <- fall_rate_rec_count_df |> 
@@ -690,9 +684,9 @@ site_cd_full <- fall_rate_rec_count_df |>
 # )
 ```
 
-## 7. `tidycensus` data to pull specific demographic data  
+## 7. `tidycensus` data to pull specific demographic data
 
-### create a list of variables as keys to find tables in `tidycensus`  
+### create a list of variables as keys to find tables in `tidycensus`
 
 ```{r label census table names with my own tags}
 library(tidycensus)
@@ -735,7 +729,7 @@ acs_nyc_tract <- read_rds(here("data_import", "fall_prevention", "processed",
                  ))
 ```
 
-### Convert the tract df into map data: assign each tract to a community district (cd)  
+### Convert the tract df into map data: assign each tract to a community district (cd)
 
 ```{r tract and cd data}
 library(tigris)
@@ -765,7 +759,8 @@ acs_nyc_tract |>
   anti_join(nyc_tract_cd, by = "GEOID") |>
   summarise(tracts_dropped = n(), seniors_dropped = sum(estimate))
 ```
-24 tracts are dropped in total which exclude 20 older adults from the master tract data.  
+
+24 tracts are dropped in total which exclude 20 older adults from the master tract data.
 
 ### get the clean version of nyc acs tracts; merging boro_cd
 
@@ -780,7 +775,7 @@ acs_nyc_cd <- acs_nyc_tract |>
   )
 ```
 
-### do some calculations: convert counts to percentages  
+### do some calculations: convert counts to percentages
 
 ```{r acs nyc data converted to percentages}
 acs_nyc_cd_pct <- acs_nyc_cd |> 
@@ -796,8 +791,7 @@ acs_nyc_cd_pct <- acs_nyc_cd |>
   ) |> relocate(starts_with("pct_"), .after = "boro_cd")
 ```
 
-
-### merge into a master sheet  
+### merge into a master sheet
 
 ```{r ultra mastersheet}
 acs_cd_master <- site_cd_full |> 
@@ -812,4 +806,3 @@ acs_cd_master |>
 #           here("data_import", "fall_prevention", "processed",
 #                "nyc_fall_fitness_acs_master_20261204.csv"))
 ```
-

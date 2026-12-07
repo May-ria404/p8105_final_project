@@ -5,6 +5,7 @@ output:
   html_document:
     toc: TRUE
     toc_float: TRUE
+    self_contained: FALSE
   github_document:
     html_preview: FALSE
 ---
@@ -136,7 +137,7 @@ leaflet_sites <- cd_map_ll |>
 
 ### merged leaflet  
 ```{r leaflet merged side by side, synced}
-sync(leaflet_falls, leaflet_sites)
+synced_plotly <- sync(leaflet_falls, leaflet_sites)
 ```
   
 ## Modeling  
@@ -287,7 +288,7 @@ quad_plot <- quad_df |>
        color = NULL) +
   theme_minimal()
 
-plotly::ggplotly(quad_plot, tooltip = "text")
+quad_plotly <- plotly::ggplotly(quad_plot, tooltip = "text")
 ```
 
 ## What's in the plot?  
