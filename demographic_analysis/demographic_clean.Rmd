@@ -17,8 +17,6 @@ acs_variables = load_variables(
   cache = TRUE
 )
 
-View(acs_variables)
-
 nyc_counties = c(
   "New York",
   "Bronx",
@@ -55,7 +53,6 @@ income_clean = income_raw |>
     median_household_income = as.numeric(median_household_income)
   )
 
-View(income_clean)
 ```
 
 ```{r}
@@ -148,8 +145,6 @@ insurance_clean = insurance_raw |>
     uninsured_population,
     uninsured_rate
   )
-
-View(insurance_clean)
 ```
 
 ```{r}
@@ -216,8 +211,6 @@ education_clean = education_raw |>
     high_school_rate,
     bachelors_rate
   )
-
-View(education_clean)
 ```
 
 ```{r}
@@ -225,8 +218,6 @@ nyc_acs_clean = income_clean |>
   full_join(poverty_clean, by = c("GEOID", "NAME")) |>
   full_join(insurance_clean, by = c("GEOID", "NAME")) |>
   full_join(education_clean, by = c("GEOID", "NAME"))
-
-View(nyc_acs_clean)
 ```
 
 ```{r}
