@@ -1,0 +1,27 @@
+name: "Beyond the Gym: Exploring Socioeconomic Inequality and Health Equity in New York City"
+output_dir: "."
+favicon: images/favicon.svg
+navbar:
+  title: "Beyond NYC Gym"
+  left:
+    - text: "Home"
+      href: index.html
+    - text: "Analysis"
+      href: model.html
+    - text: "Data & Methods"
+      href: data.html
+    - text: "Report"
+      href: report.html
+  right:
+    - icon: fa-github
+      href: https://github.com/anna-yl6377/p8105_final_project
+output:
+  html_document:
+    self_contained: false
+    theme: cosmo
+    highlight: textmate
+    toc: true
+    toc_float:
+      collapsed: false
+      smooth_scroll: true
+    code_folding: hide
