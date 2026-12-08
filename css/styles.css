@@ -21,6 +21,16 @@
   --border-color: #e0e0e0;
 }
 
+/* --- images anc captions --- */  
+.fig-caption {
+  clear: both;
+  color: var(--muted-color);
+  font-size: 0.9em;
+  font-style: italic;
+  text-align: center;
+  margin-top: 8px;
+}
+
 /* --- Mobile Overflow Fix --- */
 html {
   overflow-x: hidden;
