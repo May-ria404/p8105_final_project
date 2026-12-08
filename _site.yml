@@ -6,8 +6,14 @@ navbar:
   left:
     - text: "Home"
       href: index.html
-    - text: "Analysis"
-      href: model.html
+    - text: "Deep Dives"
+      menu:
+        - text: "CUMC Student Gym Guide"
+          href: cumc_guide.html
+        - text: "Staying Steady at 65+"
+          href: falls.html
+        - text: "Diabetes & Gym Access"
+          href: diabetes.html
     - text: "Data & Methods"
       href: data.html
     - text: "Report"
