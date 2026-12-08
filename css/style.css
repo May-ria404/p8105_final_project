@@ -1,0 +1,278 @@
+/* =========================================================
+   Beyond the Gym — site stylesheet
+   All text in Arial; colours chosen for readability
+   ========================================================= */
+
+/* --- Colour & font variables, colour-blind friendly--- */
+:root {
+  --font-main: Arial, Helvetica, sans-serif;
+
+  --bg-color: #ffffff;       /* plain white page */
+  --text-color: #222222;     /* body text: soft black, 15.9:1 on white */
+  --heading-color: #111111;  /* headings: a touch darker than body */
+  --muted-color: #595959;    /* TOC, footer, captions: 7.0:1 on white */
+
+  --link-color: #1d4ed8;     /* familiar "link blue", 6.7:1 on white */
+  --link-hover: #1e3a8a;     /* darker navy on hover, 10.4:1 */
+  --nav-hover: #93c5fd;      /* light blue on the dark navbar, 8.8:1 */
+
+  --accent-color: #D55E00;   /* vermillion (matches plots): borders/highlights only, not body text */
+  --code-bg: #f5f5f5;
+  --border-color: #e0e0e0;
+}
+
+/* --- Mobile Overflow Fix --- */
+html {
+  overflow-x: hidden;
+}
+
+body {
+  overflow-x: hidden;
+  width: 100%;
+  background-color: var(--bg-color);
+  font-family: var(--font-main);
+  font-size: 18px;
+  line-height: 1.65;          /* comfortable for long paragraphs */
+  color: var(--text-color);
+  margin-top: 20px;           /* space for fixed navbar */
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Force Arial on everything Bootstrap / tocify / tables style on their own.
+   (Not using a bare `*` selector, which would break the Font Awesome GitHub icon.) */
+body, p, li, td, th, table, caption, label, input, select, textarea, button,
+h1, h2, h3, h4, h5, h6, .title, .subtitle, .author, .date,
+.navbar, .navbar-brand, .navbar-nav, .dropdown-menu,
+.tocify, .list-group-item, .btn, .footer, .caption, figcaption,
+pre, code, kbd, samp, .dataTables_wrapper {
+  font-family: var(--font-main) !important;
+}
+
+/* Responsive tables */
+table {
+  max-width: 100%;
+  overflow-x: auto;
+  display: block;
+}
+
+/* Prevent long text from overflowing */
+p, li, td, th {
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+/* --- Responsive Iframe (YouTube) --- */
+iframe {
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+
+/* --- Typography --- */
+/* Arial only ships regular (400) and bold (700) */
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--heading-color);
+  line-height: 1.25;
+  margin-top: 2em;
+  margin-bottom: 0.75em;
+}
+
+h1 {
+  font-size: 3rem;
+  border-bottom: 4px solid var(--heading-color);
+  padding-bottom: 15px;
+  margin-bottom: 40px;
+}
+
+h2 {
+  font-size: 2rem;
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 10px;
+}
+
+h3 {
+  font-size: 1.8rem;
+}
+
+/* Figure captions and small notes */
+.caption, figcaption {
+  color: var(--muted-color);
+  font-size: 0.9em;
+}
+
+/* --- Navigation Bar (cosmo's navbar is dark) --- */
+.navbar-default .navbar-brand {
+  color: #FFFFFF !important;
+  font-weight: 700;
+  font-size: 1.4rem;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+
+.navbar-default .navbar-nav > li > a {
+  color: #FFFFFF !important;
+  font-weight: 400;
+  font-size: 1.2rem !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  transition: color 0.2s ease;
+}
+
+.navbar-default .navbar-nav > li > a:hover,
+.navbar-default .navbar-nav > li > a:focus {
+  color: var(--nav-hover) !important;
+}
+
+/* GitHub icon in navbar */
+.navbar-nav .fa-github {
+  font-size: 2rem !important;
+}
+
+/* --- Links --- */
+/* Underlined links in text are easier to spot, including for colour-blind readers */
+a {
+  color: var(--link-color);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
+  transition: color 0.2s ease;
+}
+
+a:hover,
+a:focus {
+  color: var(--link-hover);
+  text-decoration-thickness: 2px;
+}
+
+/* No underlines in navigation, TOC, or buttons */
+.navbar a, .tocify a, .list-group-item, .list-group-item a, .btn {
+  text-decoration: none !important;
+}
+
+/* Visible keyboard focus */
+a:focus-visible, .btn:focus-visible {
+  outline: 2px solid var(--link-color);
+  outline-offset: 2px;
+}
+
+/* --- Code Blocks --- */
+pre {
+  background-color: var(--code-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 15px;
+  font-size: 1.3rem;
+  color: var(--text-color);
+  overflow-x: auto;
+}
+
+pre code {
+  color: inherit;
+  background-color: transparent;
+  padding: 0;
+  border-radius: 0;
+}
+
+code {
+  color: var(--text-color);
+  background-color: var(--code-bg);
+  padding: 2px 5px;
+  border-radius: 4px;
+  font-size: 1.3rem;
+}
+
+/* --- Images & Figures --- */
+img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 4px;
+  margin: 20px 0;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+}
+
+/* --- Main container (wide, leaves room for floating TOC) --- */
+.main-container {
+  max-width: 1200px !important;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 0 20px;
+}
+
+/* --- Buttons --- */
+.btn-primary {
+  background-color: var(--heading-color);
+  border-color: var(--heading-color);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 10px 20px;
+  border-radius: 0;
+}
+
+.btn-primary:hover {
+  background-color: #333;
+  border-color: #333;
+}
+
+/* --- Table of Contents (Floating) --- */
+.tocify {
+  border: none !important;
+  border-radius: 0 !important;
+}
+
+.tocify ul, .tocify li {
+  background: transparent !important;
+  border: none !important;
+}
+
+.list-group-item {
+  border: none !important;
+  font-size: 18px !important;
+  color: var(--muted-color) !important;
+  padding: 10px 15px !important;
+  background-color: transparent !important;
+  transition: all 0.2s ease;
+  border-left: 2px solid var(--border-color) !important;
+  line-height: 1.4 !important;
+}
+
+.tocify-subheader .list-group-item {
+  font-size: 16px !important;
+  padding-left: 25px !important;
+}
+
+.list-group-item:hover {
+  color: var(--link-color) !important;
+  background-color: transparent !important;
+  border-left: 2px solid var(--link-color) !important;
+}
+
+.list-group-item.active,
+.list-group-item.active:hover,
+.list-group-item.active:focus {
+  color: var(--heading-color) !important;
+  background-color: transparent !important;
+  font-weight: 700 !important;
+  border-left: 3px solid var(--heading-color) !important;
+  padding-left: 14px !important;
+  text-shadow: none !important;
+}
+
+#toc-col {
+  margin-top: 20px;
+}
+
+/* --- Footer --- */
+.footer {
+  margin-top: 60px;
+  padding: 40px 0;
+  border-top: 1px solid var(--border-color);
+  text-align: center;
+  color: var(--muted-color);
+  font-size: 1.4rem;
+}

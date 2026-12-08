@@ -30,7 +30,6 @@
        code {color: inherit; background-color: rgba(0, 0, 0, 0.04);}
        pre:not([class]) { background-color: white }</style>
 <script src="site_libs/navigation-1.1/tabsets.js"></script>
-<script src="site_libs/navigation-1.1/codefolding.js"></script>
 <link href="site_libs/highlightjs-9.12.0/textmate.css" rel="stylesheet" />
 <script src="site_libs/highlightjs-9.12.0/highlight.js"></script>
 <link href="site_libs/font-awesome-6.5.2/css/all.min.css" rel="stylesheet" />
@@ -61,6 +60,7 @@ if (window.hljs) {
 
 
 
+<link rel="stylesheet" href="css/styles.css" type="text/css" />
 
 
 
@@ -219,9 +219,6 @@ $(document).ready(function () {
 </style>
 
 <!-- code folding -->
-<style type="text/css">
-.code-folding-btn { margin-bottom: 4px; }
-</style>
 
 
 
@@ -275,14 +272,6 @@ $(document).ready(function () {
 
 <div id="header">
 
-<div class="btn-group pull-right float-right">
-<button type="button" class="btn btn-default btn-xs btn-secondary btn-sm dropdown-toggle" data-toggle="dropdown" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><span>Code</span> <span class="caret"></span></button>
-<ul class="dropdown-menu dropdown-menu-right" style="min-width: 50px;">
-<li><a id="rmd-show-all-code" href="#">Show All Code</a></li>
-<li><a id="rmd-hide-all-code" href="#">Hide All Code</a></li>
-</ul>
-</div>
-
 
 
 <h1 class="title toc-ignore">Beyond the Gym: Exploring Socioeconomic
@@ -305,14 +294,6 @@ GitHub Repository </a></p>
 </div>
 <div id="project-screencast" class="section level2">
 <h2>Project Screencast</h2>
-<hr />
-</div>
-<div id="accessibility" class="section level2">
-<h2>Accessibility</h2>
-<p>All visualizations in this project use the <a
-href="https://jfly.uni-koeln.de/color/">Okabe-Ito color palette</a> to
-ensure readability for viewers with color vision differences.</p>
-<hr />
 </div>
 <div id="the-team" class="section level2">
 <h2>The Team</h2>
@@ -351,11 +332,6 @@ $(document).ready(function () {
 </script>
 
 <!-- code folding -->
-<script>
-$(document).ready(function () {
-  window.initializeCodeFolding("hide" === "show");
-});
-</script>
 
 
 <!-- dynamically load mathjax for compatibility with self-contained -->
