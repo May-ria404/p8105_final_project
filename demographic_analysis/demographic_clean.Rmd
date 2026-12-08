@@ -7,9 +7,8 @@ date: "2026-12-01"
 ```{r}
 library(tidycensus)
 library(tidyverse)
-
-census_api_key("b7017ccd866454334e391d1c0550ec1db944170f", install = TRUE, overwrite = TRUE)
 ```
+
 ```{r}
 acs_variables = load_variables(
   year = 2024,
