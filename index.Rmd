@@ -25,13 +25,6 @@ This project explore xxx
 ## Project Screencast
 
 
----
-
-## Accessibility
-
-All visualizations in this project use the [Okabe-Ito color palette](https://jfly.uni-koeln.de/color/) to ensure readability for viewers with color vision differences.
-
----
 
 ## The Team
 

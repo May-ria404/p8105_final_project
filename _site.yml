@@ -24,4 +24,4 @@ output:
     toc_float:
       collapsed: false
       smooth_scroll: true
-    code_folding: hide
+    css: css/styles.css
