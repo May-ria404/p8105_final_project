@@ -12,7 +12,7 @@
   --heading-color: #111111;  /* headings: a touch darker than body */
   --muted-color: #595959;    /* TOC, footer, captions: 7.0:1 on white */
 
-  --link-color: #1d4ed8;     /* familiar "link blue", 6.7:1 on white */
+  --link-color: #0072b2;     /* familiar "link blue", 6.7:1 on white */
   --link-hover: #1e3a8a;     /* darker navy on hover, 10.4:1 */
   --nav-hover: #93c5fd;      /* light blue on the dark navbar, 8.8:1 */
 
