@@ -13,5 +13,7 @@ output:
 ```{r student-guide-section, child="cumc/report-section.Rmd"}
 ```
   
+<br>
+<br>
 ```{r student-guide-section, child="fall_prevention/summary_report_20261207.Rmd"}
 ```

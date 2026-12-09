@@ -82,12 +82,14 @@ In the fall investigation section, the following data sources are used:\
 
 ### Fall-related Hospitalizations Overview: Line Plots
 
-```{r, echo=FALSE, out.width = "90%", fig.align="center", fig.cap="Figure 1: Fall-related Hospitalizations among older adults, 2019-2023"}
+```{r, echo=FALSE, out.width = "90%", fig.align="center"}
 knitr::include_graphics(here("fall_prevention",
                              "older_adults_data_wrangling_HL_20261116_files",
                              "figure-gfm",
                              "falls-trend-1.png"))
 ```
+<p class="fig-caption">Figure 1: Fall-related Hospitalizations among older adults, 2019-2023</p>  
+
 
 Overall, NYC had an average of around 1,500 falls per 100,000 65+ adults. There was a slight dip in 2020 during COVID when people were nervous about going to the hospitals. This did not necessarily mean there were fewer fall incidents in 2020 and 2021. Among five boroughs in NYC, Brooklyn and Queens had fall rates below the NYC overall rate; Manhattan showed a similar pattern as the overall trend; Bronx and Staten Island showed higher fall rates than the overall rate. Noticeably, Staten Island had the highest fall rate, with around 2,500 rates per 100,000 seniors in 2019, 2022, and 2023.
 
@@ -98,9 +100,7 @@ read_rds(here("fall_prevention", "images", "synced_plotly_fall_site.rds")) |>
   layout(autosize = TRUE, height = 500)
 ```
 
-<p style="color: #6c757d; font-size: 0.9em; font-style: italic; text-align: center; margin-top: 8px;">
-
-Figure 2: Synced Maps of Fall Rates and Exercise Sites
+<p class="fig-caption">Figure 2: Synced Maps of Fall Rates and Exercise Sites</p>
 
 </p>
 
@@ -218,7 +218,7 @@ readRDS(here("fall_prevention", "images", "quadrant_plotly.rds"))|>
 
 <p style="color: #6c757d; font-size: 0.9em; font-style: italic; text-align: center; margin-top: 8px;">
 
-<br> Figure 3: Quadrant Plot of Fall Hospitalization Rate v.s. Exercise Places.
+<p class="fig-caption">Figure 3: Quadrant Plot of Fall Hospitalization Rate v.s. Exercise Places</p>
 
 </p>
 
