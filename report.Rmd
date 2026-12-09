@@ -1,0 +1,8 @@
+---
+title: "Beyond the Gym | Project Report"
+author: "Hongtong Lin, Shiyu Kang, Xieyu Liu, Luyao Mao and Yixuan Li"
+output: html_document
+---
+
+```{r student-guide-section, child="cumc/report-section.Rmd"}
+```

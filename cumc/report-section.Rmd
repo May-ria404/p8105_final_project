@@ -1,0 +1,36 @@
+## CUIMC student gym finder {#cuimc-gym-finder}
+
+### Question and motivation
+
+A student at 50 Haven can use the building's athletic center at no additional membership cost. An evening closing time or a particular equipment need can still make another gym more practical. We asked which Manhattan gyms could accommodate a full workout between departure and a same-day return deadline, and how much time and money repeated visits would require. We narrowed the original idea of scoring the “best” gym to a filter: the student chooses requirements, then compares the feasible options.
+
+### Data and approach
+
+We selected 15 branches, including 50 Haven and Dodge Fitness Center. This purposive sample covers multiple locations of several brands. We linked three tables by branch ID: [membership and facility evidence](cumc/data/nearby_gyms.csv), [regular opening hours](cumc/data/hours.csv), and [modeled subway routes](cumc/data/transit_estimates.csv). The first two tables retain source links. Some rates come from third-party listings. A facility flag records whether we found supporting evidence. An unlisted rack can therefore exclude a gym even when the gym actually has one.
+
+For each visit, training starts at the later of arrival and opening. We keep a gym if training ends before or at closing, the return trip fits the deadline, all requested facilities are documented, and we have an eligible priced access option. Route estimates combine walking and rail segments, six minutes of waiting per paid ride, and equal outbound and return times. Costs assume a November 22 signup, four visits per week in the example, a four-week month and $3 per paid ride. They include known signup charges and minimum commitments. This measures financial commitment over a chosen training period; actual payment dates, fare caps and taxes can change out-of-pocket spending.
+
+### Saturday evening example
+
+```{r gym-analysis, include=FALSE}
+# Use the same functions and data as the interactive app.
+planner = new.env()
+sys.source("app.R", envir = planner, chdir = TRUE)
+all_options = planner$find_gyms()
+rack_options = planner$find_gyms(needs = "rack_documented")
+```
+
+For a 5:30 pm departure, 40-minute workout and 11 pm return deadline, `r nrow(all_options)` gyms meet the time and price conditions for the four-week scenario. Requiring a documented barbell squat rack leaves `r nrow(rack_options)`. At 50 Haven the modeled three-minute trip leaves only 27 minutes before the regular 6 pm Saturday closing time.
+
+```{r gym-table, echo=TRUE}
+rack_options |>
+  transmute(Gym = gym, `Minutes each way` = one_way,
+            `Return time` = planner$clock_time(back),
+            `Four-week cost` = sprintf("$%.2f", cost),
+            `Commuting hours` = travel_hours) |>
+  knitr::kable()
+```
+
+Across 16 visits, NYSC on West 145th Street saves about 20 hours in transit compared with Chelsea Piers. The strength of the equipment evidence also differs. NYSC's rack description comes from a former member, while Chelsea Piers describes squat racks in its own equipment information. These estimates describe options for this student and schedule. They do not establish the best gym for all CUIMC students. Open-play basketball schedules, temporary closures and actual subway waits may change feasibility.
+
+[Try the Gym Finder](cumc_guide.html)
