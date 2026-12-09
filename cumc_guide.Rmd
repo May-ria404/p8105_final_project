@@ -9,10 +9,9 @@ output:
 
 Compare 15 Manhattan locations by subway travel time, opening hours, documented facilities and estimated cost. Choose when you can leave, how long you want to train and when you need to be home.
 
-<a class="btn btn-primary" id="open-planner" href="cumc/finder.html">Open Gym Finder</a>
-<a class="btn btn-default" href="cumc/finder.html">Open lightweight version</a>
+<a class="btn btn-primary" id="open-planner">Open Gym Finder</a>
 
-The first button runs the R Shiny app in your browser and may take a moment to load. The lightweight version opens immediately. Both use the same November 2026 data snapshot.
+The Shiny app runs in your browser and uses November 2026 data. It may take a moment to load.
 
 ## Try a Saturday evening
 
