@@ -24,6 +24,7 @@ nyc_counties = c(
   "Richmond"
 )
 ```
+
 ```{r}
 income_raw = get_acs(
   geography = "tract",
