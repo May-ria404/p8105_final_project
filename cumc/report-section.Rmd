@@ -1,16 +1,16 @@
-## CUIMC student gym finder {#cuimc-gym-finder}
+# CUIMC student gym finder {#cuimc-gym-finder}
 
-### Question and motivation
+## Question and motivation
 
 A student at 50 Haven can use the building's athletic center at no additional membership cost. An evening closing time or a particular equipment need can still make another gym more practical. We asked which Manhattan gyms could accommodate a full workout between departure and a same-day return deadline, and how much time and money repeated visits would require. We narrowed the original idea of scoring the “best” gym to a filter: the student chooses requirements, then compares the feasible options.
 
-### Data and approach
+## Data and approach
 
 We selected 15 branches, including 50 Haven and Dodge Fitness Center. This purposive sample covers multiple locations of several brands. We linked three tables by branch ID: [membership and facility evidence](cumc/data/nearby_gyms.csv), [regular opening hours](cumc/data/hours.csv), and [modeled subway routes](cumc/data/transit_estimates.csv). The first two tables retain source links. Some rates come from third-party listings. A facility flag records whether we found supporting evidence. An unlisted rack can therefore exclude a gym even when the gym actually has one.
 
 For each visit, training starts at the later of arrival and opening. We keep a gym if training ends before or at closing, the return trip fits the deadline, all requested facilities are documented, and we have an eligible priced access option. Route estimates combine walking and rail segments, six minutes of waiting per paid ride, and equal outbound and return times. Costs assume a November 22 signup, four visits per week in the example, a four-week month and $3 per paid ride. They include known signup charges and minimum commitments. This measures financial commitment over a chosen training period; actual payment dates, fare caps and taxes can change out-of-pocket spending.
 
-### Saturday evening example
+## Saturday evening example
 
 ```{r gym-analysis, include=FALSE}
 # Use the same functions and data as the interactive app.

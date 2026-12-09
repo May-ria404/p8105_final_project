@@ -28,6 +28,8 @@ p.caption, .caption {
 }
 ```
 
+# Steady at 65+  
+
 ## Motivation
 
 As [Department of Health in New York State](https://www.health.ny.gov/prevention/injury_prevention/falls_in_older_adults_nys.htm) has published online, among adults 65 and older who are hospitalized because of a fall, 11% later experience a traumatic brain injury, and 27% suffer a hip fracture after their fall incidents. Since [Johns Hopkins Medicine](https://www.hopkinsmedicine.org/health/wellness-and-prevention/fall-prevention-exercises) writes that balance and strength training can help reduce the falling risk, it would be intriguing to dig deeper and find out:\
@@ -220,7 +222,6 @@ readRDS(here("fall_prevention", "images", "quadrant_plotly.rds"))|>
 
 </p>
 
-</div>
 
 <br>
 
