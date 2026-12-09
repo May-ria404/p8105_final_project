@@ -1,0 +1,68 @@
+---
+title: "Data and Methods"
+output: 
+  html_document:
+    toc: TRUE
+    toc_float: TRUE
+    self_contained: FALSE
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+  
+## CUIMC student gym finder  
+
+We selected 15 branches, including 50 Haven and Dodge Fitness Center. This purposive sample covers multiple locations of several brands. We linked three tables by branch ID: [membership and facility evidence](cumc/data/nearby_gyms.csv), [regular opening hours](cumc/data/hours.csv), and [modeled subway routes](cumc/data/transit_estimates.csv). The first two tables retain source links. Some rates come from third-party listings. A facility flag records whether we found supporting evidence. An unlisted rack can therefore exclude a gym even when the gym actually has one.  
+
+For each visit, training starts at the later of arrival and opening. We keep a gym if training ends before or at closing, the return trip fits the deadline, all requested facilities are documented, and we have an eligible priced access option. Route estimates combine walking and rail segments, six minutes of waiting per paid ride, and equal outbound and return times. Costs assume a November 22 signup, four visits per week in the example, a four-week month and $3 per paid ride. They include known signup charges and minimum commitments. This measures financial commitment over a chosen training period; actual payment dates, fare caps and taxes can change out-of-pocket spending.  
+  
+<br>  
+
+
+## Staying at 65+  
+
+
+
+### Data Source and Description
+
+In the fall investigation section, the following data sources are used:\
+1. [Fall-related hospitalizations (age 65+)](https://a816-dohbesp.nyc.gov/IndicatorPublic/data-explorer/falls-among-older-adults/?id=2136&MeasureID=1278&GeoType=CD&TimePeriodID=298&overlay=none). This gives the senior fall hospitalization data in different NYC boroughs.\
+2. [All contracted providers for NYC aging](https://data.cityofnewyork.us/Social-Services/Department-for-the-Aging-NYC-Aging-All-Contracted-/cqc8-am9x/about_data). This data set includes Older Adult Center and Naturally Occurring Retirement Centers (NORC), which potentially have spaces for physical exercises.\
+3. `osmdata` R package. This helps us find more potential public fitness spaces within YMCA/Jewish Community Centers (JCC).\
+4. `tidycensus` R package. This pulls potential predictors/factors that might be associated with fall hospitalization rate in seniors.  
+<hr>
+
+### Data Cleaning and Processing
+
+**1. Falls outcome**
+
+- We pooled the 5 years (2019-2023) data for each district to sum the counts and person-years for a more stable rate per 100k seniors. Person-years÷5 then gives the average yearly 65+ population (pop65), which is the denominator for every access rate.\
+- COVID check. We used Spearman rank correlation to check the rate with and without 2020-2021, and the district rankings barely moved (Spearman ρ = 0.986), so we continued to pool the 2019-2023 rates.
+
+**2. Fitness spaces**
+
+- The key cleaning step here was to use the building ID (BIN) as the key to collapse multiple contracts at one building. Similar de-duplication method was used to flag a place if it had the same name as another within about 100 meters (330 ft).
+
+- We restricted all spaces/facilities within the Community District through filtering out the Park/Airport and outside-of-nyc areas, with the code `filter(boro_cd %% 100 <= 18)`.\
+
+- Commercial gyms were tagged as `fitness_centre`, so `sports_centre` is dropped.
+
+**3. Demographic covariates**
+
+- Table B17001: poverty, 65+
+
+- Table B09021: living alone, 65+.
+
+- Table B18105: walking difficulty, 65+.
+
+- Each tract was not counted twice through setting `largest = TRUE`.
+
+- We summed the counts by district and calculated percentages.
+
+**4. Master Table**
+
+- 59 rows in total. One row per district with fall counts, fall rates per 10k for each exercise type, and the three demographic census percentages.  
+
+<br>  
+<br>

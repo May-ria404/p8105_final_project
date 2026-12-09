@@ -1,8 +1,19 @@
 ---
 title: "Beyond the Gym | Project Report"
 author: "Hongtong Lin, Shiyu Kang, Xieyu Liu, Luyao Mao and Yixuan Li"
-output: html_document
+output: 
+  html_document:
+    toc_depth: 3
+    toc_float:
+      collapsed: TRUE
+      smooth_scroll: TRUE
+    self_contained: FALSE
 ---
 
 ```{r student-guide-section, child="cumc/report-section.Rmd"}
+```
+  
+<br>
+<br>
+```{r student-guide-section, child="fall_prevention/summary_report_20261207.Rmd"}
 ```
