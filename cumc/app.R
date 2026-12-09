@@ -1,9 +1,10 @@
-library(tidyverse)
+library(dplyr)
+ library(readr)
 library(shiny)
 
-gyms = read_csv("nearby_gyms.csv", show_col_types = FALSE)
-hours = read_csv("hours.csv", show_col_types = FALSE)
-routes = read_csv("transit_estimates.csv", show_col_types = FALSE)
+gyms = read_csv("data/nearby_gyms.csv", show_col_types = FALSE)
+hours = read_csv("data/hours.csv", show_col_types = FALSE)
+routes = read_csv("data/transit_estimates.csv", show_col_types = FALSE)
 
 # Each row describes one gym on one day of the week.
 schedule = hours |>

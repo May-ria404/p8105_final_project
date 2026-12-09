@@ -1,0 +1,35 @@
+---
+title: "CUIMC Student Gym Guide"
+output:
+  html_document:
+    toc: false
+---
+
+## Plan a workout from 50 Haven
+
+Compare 15 Manhattan locations by subway travel time, opening hours, documented facilities and estimated cost. Choose when you can leave, how long you want to train and when you need to be home.
+
+<a class="btn btn-primary" id="open-planner" href="cumc/finder.html">Open Gym Finder</a>
+<a class="btn btn-default" href="cumc/finder.html">Open lightweight version</a>
+
+The first button runs the R Shiny app in your browser and may take a moment to load. The lightweight version opens immediately. Both use the same November 2026 data snapshot.
+
+## Try a Saturday evening
+
+Leave at 5:30 pm, train for 40 minutes and select a barbell squat rack. Compare the estimated return times and four-week costs for NYSC on West 145th Street and Chelsea Piers at Pier 60. The results depend on what each branch documents about its equipment.
+
+[Read the methods and findings](report.html#cuimc-gym-finder)
+
+```{r launch, echo=FALSE, results='asis'}
+# Bundle the public app and its three local CSVs into a Shinylive share link.
+paths = c("cumc/app.R", list.files("cumc/data", pattern = "\\.csv$", full.names = TRUE))
+files = lapply(paths, function(path) {
+  content = paste(readLines(path, warn = FALSE), collapse = "\n")
+  if (basename(path) == "app.R") content = gsub('read_csv("data/', 'read_csv("', content, fixed = TRUE)
+  list(name = basename(path), content = content, type = "text")
+})
+cat('<script src="cumc/vendor/lz-string.min.js"></script>\n<script>\n',
+    'const files = ', jsonlite::toJSON(files, auto_unbox = TRUE), ';\n',
+    'document.getElementById("open-planner").href = "https://shinylive.io/r/app/#code=" + LZString.compressToEncodedURIComponent(JSON.stringify(files));\n',
+    '</script>', sep = "")
+```
