@@ -4,7 +4,6 @@ output:
   html_document:
     toc: TRUE
     toc_float: TRUE
-    theme: flatly
     self_contained: FALSE
 ---
 
@@ -26,26 +25,6 @@ library(htmltools)
 library(knitr)
 ```
 
-```{css, echo=FALSE}
-p.caption, .caption 
-  color: #6c757d;
-  font-size: 0.9em;
-  font-style: italic;
-  
-/* Highlighted (current) section in the floating TOC */
-.tocify .list-group-item.active,
-.tocify .list-group-item.active:hover,
-.tocify .list-group-item.active:focus {
-  background-color: #0072b2 !important;   /* change this */
-  border-color: #0072b2  !important;       /* same colour */
-  color: #ffffff !important;              /* text colour */
-}
-
-/* Optional: soft tint when hovering over other items */
-.tocify .list-group-item:hover {
-  background-color: #eef2ff !important;
-}
-```
 
 In this section, you will find answers to the following questions:
 
