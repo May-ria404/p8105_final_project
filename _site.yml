@@ -8,7 +8,7 @@ navbar:
       href: index.html
     - text: "Deep Dives"
       menu:
-        - text: "Fitness Facilities Across NYC"
+        - text: "Getting Fit in NYC: What's Out There?"
           href: gym.html
         - text: "CUMC Student Gym Guide"
           href: cumc_guide.html

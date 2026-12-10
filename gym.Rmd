@@ -1,5 +1,5 @@
 ---
-title: "Fitness Facilities Across NYC"
+title: "Getting Fit in NYC: What's Out There?"
 output:
   html_document:
     toc: TRUE
@@ -26,13 +26,11 @@ library(knitr)
 ```
 
 
-In this section, you will find answers to the following questions:
+Staying active in NYC sounds simple enough. But finding the right place to work out might take a little more than motivation.
 
-1. How are fitness facilities distributed across NYC?
+Where are fitness facilities located? Which gym chains are available across the city? And does my neighborhood offer enough options to stay active?
 
-2. Where are the top 8 gym chains located, and how many locations does each have?
-
-3. What is the density of fitness facilities in each NYC neighborhood?
+Turns out, getting fit starts with knowing your neighborhood — and a little geography.
 
 ```{r load-data}
 gym_clean = readRDS("descriptive_gym_analysis/gym_clean.rds")
@@ -58,7 +56,7 @@ boro_gym_count = gym_sf |>
   )
 ```
 
-## Fitness Facilities Across Boroughs
+## Where Can I Work Out in NYC?
 
 ```{r borough-map-and-count}
 map_plot = ggplot()+
@@ -150,13 +148,16 @@ map_plot+
   plot_layout(widths = c(2.2, 1))
 ```
 
-The map shows that fitness facilities are primarily concentrated in central and southern Manhattan, as well as in parts of Brooklyn near Manhattan. Western Queens, particularly areas close to Manhattan, also shows some clustering, although less prominently. In contrast, facilities in the rest of Queens, the Bronx, and Staten Island appear to be more dispersed, with no obvious clusters.
+If I'm looking for a place to work out in NYC, where should I go?
 
-Brooklyn has the largest number of fitness facilities (312), followed by Manhattan (268), Queens (184), Staten Island (73), and the Bronx (31).
+The map shows that fitness facilities are mostly concentrated in central and southern Manhattan, as well as parts of Brooklyn near Manhattan. Western Queens also has some clusters, although they are less prominent. Meanwhile, facilities in the rest of Queens, the Bronx, and Staten Island are more spread out.
 
-Although Brooklyn has the highest total number of facilities, Manhattan appears to have a more concentrated spatial distribution, with facilities clustered within a relatively smaller geographic area.
+Interestingly, Brooklyn has the largest number of fitness facilities (312), followed by Manhattan (268), Queens (184), Staten Island (73), and the Bronx (31).
 
-## The Eight Largest Gym Chains
+But here's something interesting: although Brooklyn has more facilities overall, Manhattan appears much more spatially concentrated, with many gyms packed into a relatively small area.
+
+## Which Gym Chain Should I Go To?
+
 ```{r prepare-chains}
 top_8_gym = c(
   "Planet Fitness",
@@ -247,9 +248,11 @@ ggplot(
   )
 ```
 
-We selected the eight gym chains with the largest number of locations across NYC. All eight chains have locations in Manhattan and Brooklyn, while only three have locations in the Bronx.
+Okay, so what if I want to join a gym chain instead?
 
-Equinox has the highest number of locations in Manhattan (15), while Planet Fitness has the most locations in Brooklyn (13).
+I selected the eight gym chains with the largest number of locations across NYC. All eight have locations in Manhattan and Brooklyn, but only three (Planet Fitness, Blink Fitness, and Retro Fitness) have locations in the Bronx.
+
+Equinox has the most locations in Manhattan (15), while Planet Fitness leads in Brooklyn (13).
 
 ```{r chain-interactive-map}
 gym_pin_colors <- c(
@@ -300,16 +303,13 @@ gym_map |>
   )
 ```
 
-The eight gym chains show different spatial distribution patterns across NYC. Planet Fitness and Blink Fitness have relatively widespread locations across multiple boroughs, while Orangetheory and Crunch show clustering patterns similar to the overall distribution of fitness facilities.
+But not all gym chains are distributed equally across the city. Planet Fitness and Blink Fitness have relatively widespread locations across multiple boroughs, while Orangetheory and Crunch show patterns similar to the overall distribution of fitness facilities.
 
-In contrast, Equinox, Barry's, and New York Sports Clubs are primarily concentrated in Manhattan. Retro Fitness has a different pattern, with most of its locations outside Manhattan, particularly in Queens.
+Equinox, Barry's, and New York Sports Clubs are primarily concentrated in Manhattan. Retro Fitness, on the other hand, has most of its locations outside Manhattan, particularly in Queens.
 
-These differences are interesting when considered alongside brand positioning. For example, Equinox and Barry's offer premium fitness experiences, while Planet Fitness and Blink Fitness focus on affordable, accessible fitness. This comparison provides a closer look at how different types of fitness brands are distributed across NYC.
+Interestingly, these patterns can also be viewed alongside each brand's market positioning. Equinox and Barry's offer premium fitness experiences, while Planet Fitness and Blink Fitness focus on more affordable options.
 
-
-
-
-The following table summarizes the market positioning of the eight selected gym chains, grouped by their general service and pricing characteristics.
+The following table gives a quick overview of how these eight gym chains position themselves in the market.
 ```{r}
 gym_categories <- data.frame(
   Category = c(
@@ -341,7 +341,7 @@ kable(
 
 ```
 
-## Gym Density by Neighborhood
+## Does My Neighborhood Have Enough Fitness Facilities?
 
 ```{r calculate-gym-density}
 tract_geo = tract_geo|>
