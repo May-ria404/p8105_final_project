@@ -7,9 +7,8 @@ date: "2026-12-01"
 ```{r}
 library(tidycensus)
 library(tidyverse)
-
-census_api_key("b7017ccd866454334e391d1c0550ec1db944170f", install = TRUE, overwrite = TRUE)
 ```
+
 ```{r}
 acs_variables = load_variables(
   year = 2024,
@@ -25,6 +24,7 @@ nyc_counties = c(
   "Richmond"
 )
 ```
+
 ```{r}
 income_raw = get_acs(
   geography = "tract",
@@ -253,4 +253,47 @@ summary(nyc_acs_clean)
 
 colSums(is.na(nyc_acs_clean))
 ```
+Combine the data with population data
+```{r}
+population_by_age_and_sex <- readRDS(
+  here::here("descriptive_gym_analysis",
+             "population_by_age_and_sex.rds")
+)
 
+population_by_age <- readRDS(
+  here::here("descriptive_gym_analysis",
+             "population_by_age.rds")
+)
+```
+
+```{r}
+population_total <- population_by_age |>
+  filter(category == "total") |>
+  select(
+    GEOID,
+    borough,
+    total_population = estimate,
+    population_moe = moe
+  )
+
+population_total <- population_total |>
+  mutate(
+    borough = stringr::str_trim(borough)
+  )
+```
+
+```{r}
+nyc_acs_analysis <- nyc_acs_clean |>
+  select(
+    -estimate_total_population.x,
+    -estimate_total_population.y
+  ) |>
+  left_join(
+    population_total,
+    by = "GEOID"
+  )
+```
+
+```{r}
+saveRDS(nyc_acs_analysis, "nyc_acs_analysis.rds")
+```

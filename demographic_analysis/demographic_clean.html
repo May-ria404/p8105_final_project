@@ -367,11 +367,6 @@ library(tidyverse)</code></pre>
 ## ✖ dplyr::filter() masks stats::filter()
 ## ✖ dplyr::lag()    masks stats::lag()
 ## ℹ Use the conflicted package (&lt;http://conflicted.r-lib.org/&gt;) to force all conflicts to become errors</code></pre>
-<pre class="r"><code>census_api_key(&quot;b7017ccd866454334e391d1c0550ec1db944170f&quot;, install = TRUE, overwrite = TRUE)</code></pre>
-<pre><code>## Your original .Renviron will be backed up and stored in your R HOME directory if needed.
-## Your API key has been stored in your .Renviron and can be accessed by Sys.getenv(&quot;CENSUS_API_KEY&quot;). 
-## To use now, restart R or run `readRenviron(&quot;~/.Renviron&quot;)`</code></pre>
-<pre><code>## [1] &quot;b7017ccd866454334e391d1c0550ec1db944170f&quot;</code></pre>
 <pre class="r"><code>acs_variables = load_variables(
   year = 2024,
   dataset = &quot;acs5&quot;,
@@ -663,6 +658,39 @@ education_raw = get_acs(
 ##                           0                          84 
 ##              bachelors_rate 
 ##                          84</code></pre>
+<p>Combine the data with population data</p>
+<pre class="r"><code>population_by_age_and_sex &lt;- readRDS(
+  here::here(&quot;descriptive_gym_analysis&quot;,
+             &quot;population_by_age_and_sex.rds&quot;)
+)
+
+population_by_age &lt;- readRDS(
+  here::here(&quot;descriptive_gym_analysis&quot;,
+             &quot;population_by_age.rds&quot;)
+)</code></pre>
+<pre class="r"><code>population_total &lt;- population_by_age |&gt;
+  filter(category == &quot;total&quot;) |&gt;
+  select(
+    GEOID,
+    borough,
+    total_population = estimate,
+    population_moe = moe
+  )
+
+population_total &lt;- population_total |&gt;
+  mutate(
+    borough = stringr::str_trim(borough)
+  )</code></pre>
+<pre class="r"><code>nyc_acs_analysis &lt;- nyc_acs_clean |&gt;
+  select(
+    -estimate_total_population.x,
+    -estimate_total_population.y
+  ) |&gt;
+  left_join(
+    population_total,
+    by = &quot;GEOID&quot;
+  )</code></pre>
+<pre class="r"><code>saveRDS(nyc_acs_analysis, &quot;nyc_acs_analysis.rds&quot;)</code></pre>
 
 
 
