@@ -6,8 +6,7 @@ output:
 ---
 
 <img src="images/what-is-fitness-exercise-health-benefits-alt-1440x810.webp" style="width:100%; border-radius: 10px; margin-bottom: 20px;">
-
-## Welcome
+<br>
 
 New York City has almost 900 gyms—but just because one shows up on the map doesn't mean it fits your life. Where it is, what it costs, when it's open, and who it's actually designed for all make a difference in whether people can stick with staying active. And those things look different from one neighborhood to the next.  
 
@@ -23,6 +22,7 @@ This project looks *beyond the gym* to ask a bigger question: How well do fitnes
 
 Explore each story from the **Deep Dives** menu, or read the full [Report](report.html) for our methods and findings.  
 <br>
+<br>  
 
 ## Explore the Project
 

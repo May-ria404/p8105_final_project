@@ -125,7 +125,7 @@ h3 {
 .navbar-default .navbar-brand {
   color: #FFFFFF !important;
   font-weight: 700;
-  font-size: 1.4rem;
+  font-size: 16px;
   letter-spacing: -0.01em;
   text-transform: uppercase;
 }
@@ -133,7 +133,7 @@ h3 {
 .navbar-default .navbar-nav > li > a {
   color: #FFFFFF !important;
   font-weight: 400;
-  font-size: 1.2rem !important;
+  font-size: 14px !important;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   transition: color 0.2s ease;
@@ -144,9 +144,26 @@ h3 {
   color: var(--nav-hover) !important;
 }
 
+/* Navbar content lines up with the page content column */
+.navbar > .container,
+.navbar > .container-fluid {
+  width: 100%;
+  max-width: 1200px;        /* same as .main-container */
+  padding-left: 20px;       /* same side padding as .main-container */
+  padding-right: 20px;
+}
+
+/* Dropdown item highlight on hover */
+.dropdown-menu > li > a:hover,
+.dropdown-menu > li > a:focus {
+  background-color: #0072b2 !important;
+  color: #ffffff !important;
+  font-size: 16px
+}
+
 /* GitHub icon in navbar */
 .navbar-nav .fa-github {
-  font-size: 2rem !important;
+  font-size: 3rem !important;
 }
 
 /* --- Links --- */
