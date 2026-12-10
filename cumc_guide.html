@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+
+
+
+<title>CUIMC Student Gym Guide</title>
+
+<script src="site_libs/header-attrs-2.32/header-attrs.js"></script>
+<script src="site_libs/jquery-3.6.0/jquery-3.6.0.min.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link href="site_libs/bootstrap-3.3.5/css/cosmo.min.css" rel="stylesheet" />
+<script src="site_libs/bootstrap-3.3.5/js/bootstrap.min.js"></script>
+<script src="site_libs/bootstrap-3.3.5/shim/html5shiv.min.js"></script>
+<script src="site_libs/bootstrap-3.3.5/shim/respond.min.js"></script>
+<style>h1 {font-size: 34px;}
+       h1.title {font-size: 38px;}
+       h2 {font-size: 30px;}
+       h3 {font-size: 24px;}
+       h4 {font-size: 18px;}
+       h5 {font-size: 16px;}
+       h6 {font-size: 12px;}
+       code {color: inherit; background-color: rgba(0, 0, 0, 0.04);}
+       pre:not([class]) { background-color: white }</style>
+<script src="site_libs/navigation-1.1/tabsets.js"></script>
+<link href="site_libs/highlightjs-9.12.0/textmate.css" rel="stylesheet" />
+<script src="site_libs/highlightjs-9.12.0/highlight.js"></script>
+<link href="site_libs/font-awesome-6.5.2/css/all.min.css" rel="stylesheet" />
+<link href="site_libs/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet" />
+
+<style type="text/css">
+  code{white-space: pre-wrap;}
+  span.smallcaps{font-variant: small-caps;}
+  span.underline{text-decoration: underline;}
+  div.column{display: inline-block; vertical-align: top; width: 50%;}
+  div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+  ul.task-list{list-style: none;}
+    </style>
+
+<style type="text/css">code{white-space: pre;}</style>
+<script type="text/javascript">
+if (window.hljs) {
+  hljs.configure({languages: []});
+  hljs.initHighlightingOnLoad();
+  if (document.readyState && document.readyState === "complete") {
+    window.setTimeout(function() { hljs.initHighlighting(); }, 0);
+  }
+}
+</script>
+
+
+
+
+
+
+<link rel="stylesheet" href="css/styles.css" type="text/css" />
+
+
+
+<style type = "text/css">
+.main-container {
+  max-width: 940px;
+  margin-left: auto;
+  margin-right: auto;
+}
+img {
+  max-width:100%;
+}
+.tabbed-pane {
+  padding-top: 12px;
+}
+.html-widget {
+  margin-bottom: 20px;
+}
+button.code-folding-btn:focus {
+  outline: none;
+}
+summary {
+  display: list-item;
+}
+details > summary > p:only-child {
+  display: inline;
+}
+pre code {
+  padding: 0;
+}
+</style>
+
+
+<style type="text/css">
+.dropdown-submenu {
+  position: relative;
+}
+.dropdown-submenu>.dropdown-menu {
+  top: 0;
+  left: 100%;
+  margin-top: -6px;
+  margin-left: -1px;
+  border-radius: 0 6px 6px 6px;
+}
+.dropdown-submenu:hover>.dropdown-menu {
+  display: block;
+}
+.dropdown-submenu>a:after {
+  display: block;
+  content: " ";
+  float: right;
+  width: 0;
+  height: 0;
+  border-color: transparent;
+  border-style: solid;
+  border-width: 5px 0 5px 5px;
+  border-left-color: #cccccc;
+  margin-top: 5px;
+  margin-right: -10px;
+}
+.dropdown-submenu:hover>a:after {
+  border-left-color: #adb5bd;
+}
+.dropdown-submenu.pull-left {
+  float: none;
+}
+.dropdown-submenu.pull-left>.dropdown-menu {
+  left: -100%;
+  margin-left: 10px;
+  border-radius: 6px 0 6px 6px;
+}
+</style>
+
+<script type="text/javascript">
+// manage active state of menu based on current page
+$(document).ready(function () {
+  // active menu anchor
+  href = window.location.pathname
+  href = href.substr(href.lastIndexOf('/') + 1)
+  if (href === "")
+    href = "index.html";
+  var menuAnchor = $('a[href="' + href + '"]');
+
+  // mark the anchor link active (and if it's in a dropdown, also mark that active)
+  var dropdown = menuAnchor.closest('li.dropdown');
+  if (window.bootstrap) { // Bootstrap 4+
+    menuAnchor.addClass('active');
+    dropdown.find('> .dropdown-toggle').addClass('active');
+  } else { // Bootstrap 3
+    menuAnchor.parent().addClass('active');
+    dropdown.addClass('active');
+  }
+
+  // Navbar adjustments
+  var navHeight = $(".navbar").first().height() + 15;
+  var style = document.createElement('style');
+  var pt = "padding-top: " + navHeight + "px; ";
+  var mt = "margin-top: -" + navHeight + "px; ";
+  var css = "";
+  // offset scroll position for anchor links (for fixed navbar)
+  for (var i = 1; i <= 6; i++) {
+    css += ".section h" + i + "{ " + pt + mt + "}\n";
+  }
+  style.innerHTML = "body {" + pt + "padding-bottom: 40px; }\n" + css;
+  document.head.appendChild(style);
+});
+</script>
+
+<!-- tabsets -->
+
+<style type="text/css">
+.tabset-dropdown > .nav-tabs {
+  display: inline-table;
+  max-height: 500px;
+  min-height: 44px;
+  overflow-y: auto;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}
+
+.tabset-dropdown > .nav-tabs > li.active:before, .tabset-dropdown > .nav-tabs.nav-tabs-open:before {
+  content: "\e259";
+  font-family: 'Glyphicons Halflings';
+  display: inline-block;
+  padding: 10px;
+  border-right: 1px solid #ddd;
+}
+
+.tabset-dropdown > .nav-tabs.nav-tabs-open > li.active:before {
+  content: "\e258";
+  font-family: 'Glyphicons Halflings';
+  border: none;
+}
+
+.tabset-dropdown > .nav-tabs > li.active {
+  display: block;
+}
+
+.tabset-dropdown > .nav-tabs > li > a,
+.tabset-dropdown > .nav-tabs > li > a:focus,
+.tabset-dropdown > .nav-tabs > li > a:hover {
+  border: none;
+  display: inline-block;
+  border-radius: 4px;
+  background-color: transparent;
+}
+
+.tabset-dropdown > .nav-tabs.nav-tabs-open > li {
+  display: block;
+  float: none;
+}
+
+.tabset-dropdown > .nav-tabs > li {
+  display: none;
+}
+</style>
+
+<!-- code folding -->
+
+
+
+
+</head>
+
+<body>
+
+
+<div class="container-fluid main-container">
+
+
+
+
+<div class="navbar navbar-default  navbar-fixed-top" role="navigation">
+  <div class="container">
+    <div class="navbar-header">
+      <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-bs-toggle="collapse" data-target="#navbar" data-bs-target="#navbar">
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+      </button>
+      <a class="navbar-brand" href="index.html">Beyond NYC Gym</a>
+    </div>
+    <div id="navbar" class="navbar-collapse collapse">
+      <ul class="nav navbar-nav">
+        <li>
+  <a href="index.html">Home</a>
+</li>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Deep Dives
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="gym.html">Getting Fit in NYC: What's Out There?</a>
+    </li>
+    <li>
+      <a href="cumc_guide.html">CUMC Student Gym Guide</a>
+    </li>
+    <li>
+      <a href="falls.html">Staying Steady at 65+</a>
+    </li>
+    <li>
+      <a href="diabetes.html">Diabetes &amp; Gym Access</a>
+    </li>
+  </ul>
+</li>
+<li>
+  <a href="data.html">Our Groundwork</a>
+</li>
+<li>
+  <a href="report.html">Report</a>
+</li>
+      </ul>
+      <ul class="nav navbar-nav navbar-right">
+        <li>
+  <a href="https://github.com/anna-yl6377/p8105_final_project">
+    <span class="fa fa-github"></span>
+     
+  </a>
+</li>
+      </ul>
+    </div><!--/.nav-collapse -->
+  </div><!--/.container -->
+</div><!--/.navbar -->
+
+<div id="header">
+
+
+
+<h1 class="title toc-ignore">CUIMC Student Gym Guide</h1>
+
+</div>
+
+
+<div id="plan-a-workout-from-50-haven" class="section level2">
+<h2>Plan a workout from 50 Haven</h2>
+<p>Compare 15 Manhattan locations by subway travel time, opening hours,
+documented facilities and estimated cost. Choose when you can leave, how
+long you want to train and when you need to be home.</p>
+<p><a class="btn btn-primary" id="open-planner">Open Gym Finder</a></p>
+<p>The Shiny app runs in your browser and uses November 2026 data. It
+may take a moment to load.</p>
+</div>
+<div id="try-a-saturday-evening" class="section level2">
+<h2>Try a Saturday evening</h2>
+<p>Leave at 5:30 pm, train for 40 minutes and select a barbell squat
+rack. Compare the estimated return times and four-week costs for NYSC on
+West 145th Street and Chelsea Piers at Pier 60. The results depend on
+what each branch documents about its equipment.</p>
+<p><a href="report.html#cuimc-gym-finder">Read the methods and
+findings</a></p>
+<script src="cumc/vendor/lz-string.min.js"></script>
+<script>
+const files = [{"name":"app.R","content":"library(dplyr)\n library(readr)\nlibrary(shiny)\n\ngyms = read_csv(\"nearby_gyms.csv\", show_col_types = FALSE)\nhours = read_csv(\"hours.csv\", show_col_types = FALSE)\nroutes = read_csv(\"transit_estimates.csv\", show_col_types = FALSE)\n\n# Each row describes one gym on one day of the week.\nschedule = hours |>\n  left_join(gyms, by = \"gym_id\") |>\n  left_join(routes, by = \"gym_id\") |>\n  mutate(one_way = motion_minutes + if_else(paid_trip, 6, 0))\n\n# Estimate costs for the selected training period.\nprice_visits = function(months = 1, visits_week = 4) {\n  visits = if (months == 0) 1 else 4 * months * visits_week\n  gyms |>\n    left_join(routes, by = \"gym_id\") |>\n    mutate(\n      membership = case_when(\n        months == 0 ~ day_rate,\n        unit == \"term\" & months == 1 ~ rate,\n        unit == \"term\" ~ NA_real_,\n        TRUE ~ rate * pmax(months, minimum_months) + enrollment_known +\n          if_else(gym_id == \"nysc_145\" | months == 3, annual_known, 0)\n      ),\n      fare = if_else(paid_trip, 6 * visits, 0),\n      cost = round(membership + fare, 2),\n      travel_hours = round(2 * (motion_minutes + 6 * paid_trip) * visits / 60, 1)\n    ) |>\n    filter(!is.na(cost)) |>\n    select(gym_id, membership, fare, cost, travel_hours)\n}\n\n# Check each workout against gym hours and the return deadline.\nfind_gyms = function(weekday = \"Sat\", depart = 1050, home_by = 1380, workout = 40,\n                     needs = character(), months = 1, visits_week = 4) {\n  schedule |>\n    filter(day == weekday, if_all(all_of(needs), ~ .x == 1)) |>\n    mutate(start = pmax(depart + one_way, open_hour * 60),\n           finish = start + workout, back = finish + one_way) |>\n    filter(finish <= close_hour * 60, back <= home_by) |>\n    inner_join(price_visits(months, visits_week), by = \"gym_id\") |>\n    arrange(one_way, cost, gym) |>\n    select(gym, one_way, estimated_route_km, start, finish, back, cost, travel_hours)\n}\n\nclock_time = function(minutes) {\n  sprintf(\"%02d:%02d\", minutes %/% 60, minutes %% 60)\n}\n\ndays = c(\"Mon\", \"Tue\", \"Wed\", \"Thu\", \"Fri\", \"Sat\", \"Sun\")\nminutes = seq(0, 23 * 60 + 30, by = 30)\ntimes = setNames(minutes, clock_time(minutes))\n\n\nui = fluidPage(\n  titlePanel(\"CUIMC Workout Planner\"),\n  sidebarLayout(\n    sidebarPanel(\n      selectInput(\"weekday\", \"Training day\", days, selected = \"Sat\"),\n      selectInput(\"depart\", \"Leave 50 Haven at\", times, selected = 1050),\n      selectInput(\"home\", \"Return by\", times, selected = 1380),\n      numericInput(\"workout\", \"Workout length (minutes)\", 40, min = 1),\n      checkboxGroupInput(\"needs\", \"Required facilities\",\n        choices = c(\"Barbell squat rack\" = \"rack_documented\",\n                    \"Cardio equipment\" = \"cardio_documented\",\n                    \"Sauna\" = \"sauna_documented\",\n                    \"Basketball court\" = \"court_documented\")),\n      selectInput(\"period\", \"Training period\",\n        c(\"One visit\" = 0, \"Four weeks\" = 1, \"Twelve weeks\" = 3), selected = 1),\n      conditionalPanel(\"input.period != '0'\",\n        sliderInput(\"frequency\", \"Visits per week\", min = 1, max = 7, value = 4))\n    ),\n    mainPanel(\n      h3(\"Matching gyms\"),\n      p(\"Compare trips from 50 Haven, ordered by estimated travel time.\"),\n      div(style = \"overflow-x: auto;\", tableOutput(\"matches\")),\n      tags$details(tags$summary(\"How estimates work\"),\n        p(\"Prices reflect November 22, 2026 and include known minimum commitments. Each paid ride adds $3 and six minutes of waiting. A month represents four training weeks.\"),\n        p(\"Facilities require branch-level evidence. Basketball open-play times may differ from building hours.\"))\n    )\n  )\n)\n\nserver = function(input, output, session) {\n  output$matches = renderTable({\n    depart = as.numeric(input$depart)\n    home = as.numeric(input$home)\n    validate(need(home > depart, \"Choose a return time after departure.\"),\n             need(isTRUE(input$workout > 0), \"Enter a positive workout length.\"))\n  \n    matches = find_gyms(\n      weekday = input$weekday, depart = depart, home_by = home,\n      workout = input$workout, needs = as.character(input$needs),\n      months = as.numeric(input$period), visits_week = input$frequency\n    )\n  \n    validate(need(nrow(matches) > 0, \"No matches. Try leaving earlier or removing a facility.\"))\n    matches |>\n      transmute(Gym = gym, `One way (min)` = one_way,\n                `Route (km)` = estimated_route_km,\n                Workout = paste(clock_time(start), clock_time(finish), sep = \" to \"),\n                `Home by` = clock_time(back),\n                `Estimated cost` = sprintf(\"$%.2f\", cost),\n                `Total commute (h)` = travel_hours)\n  }, digits = 1, striped = TRUE)\n}\n\nshinyApp(ui, server)","type":"text"},{"name":"hours.csv","content":"gym_id,day,open_hour,close_hour,source_url\npf_177,Mon,5,23,https://www.planetfitness.com/gyms/manhattan-177th-street-ny/\npf_177,Tue,5,23,https://www.planetfitness.com/gyms/manhattan-177th-street-ny/\npf_177,Wed,5,23,https://www.planetfitness.com/gyms/manhattan-177th-street-ny/\npf_177,Thu,5,23,https://www.planetfitness.com/gyms/manhattan-177th-street-ny/\npf_177,Fri,5,22,https://www.planetfitness.com/gyms/manhattan-177th-street-ny/\npf_177,Sat,7,19,https://www.planetfitness.com/gyms/manhattan-177th-street-ny/\npf_177,Sun,7,19,https://www.planetfitness.com/gyms/manhattan-177th-street-ny/\ncrunch_inwood,Mon,5,23,https://www.crunch.com/locations/inwood\ncrunch_inwood,Tue,5,23,https://www.crunch.com/locations/inwood\ncrunch_inwood,Wed,5,23,https://www.crunch.com/locations/inwood\ncrunch_inwood,Thu,5,23,https://www.crunch.com/locations/inwood\ncrunch_inwood,Fri,5,22,https://www.crunch.com/locations/inwood\ncrunch_inwood,Sat,7,19,https://www.crunch.com/locations/inwood\ncrunch_inwood,Sun,7,19,https://www.crunch.com/locations/inwood\nnysc_145,Mon,5.5,22,https://www.newyorksportsclubs.com/clubs/145th-frederick-douglass-blvd/\nnysc_145,Tue,5.5,22,https://www.newyorksportsclubs.com/clubs/145th-frederick-douglass-blvd/\nnysc_145,Wed,5.5,22,https://www.newyorksportsclubs.com/clubs/145th-frederick-douglass-blvd/\nnysc_145,Thu,5.5,22,https://www.newyorksportsclubs.com/clubs/145th-frederick-douglass-blvd/\nnysc_145,Fri,5.5,21,https://www.newyorksportsclubs.com/clubs/145th-frederick-douglass-blvd/\nnysc_145,Sat,7,19,https://www.newyorksportsclubs.com/clubs/145th-frederick-douglass-blvd/\nnysc_145,Sun,7,19,https://www.newyorksportsclubs.com/clubs/145th-frederick-douglass-blvd/\nequinox_92,Mon,5.5,22,https://www.equinox.com/clubs/new-york/uptown/west92nd\nequinox_92,Tue,5.5,22,https://www.equinox.com/clubs/new-york/uptown/west92nd\nequinox_92,Wed,5.5,22,https://www.equinox.com/clubs/new-york/uptown/west92nd\nequinox_92,Thu,5.5,22,https://www.equinox.com/clubs/new-york/uptown/west92nd\nequinox_92,Fri,5.5,21,https://www.equinox.com/clubs/new-york/uptown/west92nd\nequinox_92,Sat,7,20,https://www.equinox.com/clubs/new-york/uptown/west92nd\nequinox_92,Sun,7,20,https://www.equinox.com/clubs/new-york/uptown/west92nd\nlifetime_midtown,Mon,5,23,https://www.lifetime.life/locations/ny/midtown.html\nlifetime_midtown,Tue,5,23,https://www.lifetime.life/locations/ny/midtown.html\nlifetime_midtown,Wed,5,23,https://www.lifetime.life/locations/ny/midtown.html\nlifetime_midtown,Thu,5,23,https://www.lifetime.life/locations/ny/midtown.html\nlifetime_midtown,Fri,5,23,https://www.lifetime.life/locations/ny/midtown.html\nlifetime_midtown,Sat,7,21,https://www.lifetime.life/locations/ny/midtown.html\nlifetime_midtown,Sun,7,21,https://www.lifetime.life/locations/ny/midtown.html\nchelsea_piers,Mon,5.5,22,https://www.saunanearme.com/new-york/chelsea-piers-fitness\nchelsea_piers,Tue,5.5,22,https://www.saunanearme.com/new-york/chelsea-piers-fitness\nchelsea_piers,Wed,5.5,22,https://www.saunanearme.com/new-york/chelsea-piers-fitness\nchelsea_piers,Thu,5.5,22,https://www.saunanearme.com/new-york/chelsea-piers-fitness\nchelsea_piers,Fri,5.5,22,https://www.saunanearme.com/new-york/chelsea-piers-fitness\nchelsea_piers,Sat,8,20,https://www.saunanearme.com/new-york/chelsea-piers-fitness\nchelsea_piers,Sun,8,20,https://www.saunanearme.com/new-york/chelsea-piers-fitness\nymca_harlem,Mon,6.5,20.5,https://ymcanyc.org/locations/harlem-ymca\nymca_harlem,Tue,6.5,20.5,https://ymcanyc.org/locations/harlem-ymca\nymca_harlem,Wed,6.5,20.5,https://ymcanyc.org/locations/harlem-ymca\nymca_harlem,Thu,6.5,20.5,https://ymcanyc.org/locations/harlem-ymca\nymca_harlem,Fri,6.5,20.5,https://ymcanyc.org/locations/harlem-ymca\nymca_harlem,Sat,8,17,https://ymcanyc.org/locations/harlem-ymca\nymca_harlem,Sun,8,17,https://ymcanyc.org/locations/harlem-ymca\nhaven,Mon,6,23,https://www.cuimc.columbia.edu/about-us/faculty-staff-students/campus-services/50-haven-athletic-center/open-hours-pool-schedule-and-closures\nhaven,Tue,6,23,https://www.cuimc.columbia.edu/about-us/faculty-staff-students/campus-services/50-haven-athletic-center/open-hours-pool-schedule-and-closures\nhaven,Wed,6,23,https://www.cuimc.columbia.edu/about-us/faculty-staff-students/campus-services/50-haven-athletic-center/open-hours-pool-schedule-and-closures\nhaven,Thu,6,23,https://www.cuimc.columbia.edu/about-us/faculty-staff-students/campus-services/50-haven-athletic-center/open-hours-pool-schedule-and-closures\nhaven,Fri,6,20,https://www.cuimc.columbia.edu/about-us/faculty-staff-students/campus-services/50-haven-athletic-center/open-hours-pool-schedule-and-closures\nhaven,Sat,10,18,https://www.cuimc.columbia.edu/about-us/faculty-staff-students/campus-services/50-haven-athletic-center/open-hours-pool-schedule-and-closures\nhaven,Sun,10,18,https://www.cuimc.columbia.edu/about-us/faculty-staff-students/campus-services/50-haven-athletic-center/open-hours-pool-schedule-and-closures\ndodge,Mon,6,24,https://perec.columbia.edu/hours-operation\ndodge,Tue,6,24,https://perec.columbia.edu/hours-operation\ndodge,Wed,6,24,https://perec.columbia.edu/hours-operation\ndodge,Thu,6,24,https://perec.columbia.edu/hours-operation\ndodge,Fri,6,22,https://perec.columbia.edu/hours-operation\ndodge,Sat,8,22,https://perec.columbia.edu/hours-operation\ndodge,Sun,8,24,https://perec.columbia.edu/hours-operation\npf_dy,Mon,5,23,https://www.planetfitness.com/gyms/manhattan-dyckman-st-ny\npf_dy,Tue,5,23,https://www.planetfitness.com/gyms/manhattan-dyckman-st-ny\npf_dy,Wed,5,23,https://www.planetfitness.com/gyms/manhattan-dyckman-st-ny\npf_dy,Thu,5,23,https://www.planetfitness.com/gyms/manhattan-dyckman-st-ny\npf_dy,Fri,5,22,https://www.planetfitness.com/gyms/manhattan-dyckman-st-ny\npf_dy,Sat,7,19,https://www.planetfitness.com/gyms/manhattan-dyckman-st-ny\npf_dy,Sun,7,19,https://www.planetfitness.com/gyms/manhattan-dyckman-st-ny\npf_125,Mon,5,23,https://www.planetfitness.com/gyms/manhattan-harlem-125th-street-ny\npf_125,Tue,5,23,https://www.planetfitness.com/gyms/manhattan-harlem-125th-street-ny\npf_125,Wed,5,23,https://www.planetfitness.com/gyms/manhattan-harlem-125th-street-ny\npf_125,Thu,5,23,https://www.planetfitness.com/gyms/manhattan-harlem-125th-street-ny\npf_125,Fri,5,22,https://www.planetfitness.com/gyms/manhattan-harlem-125th-street-ny\npf_125,Sat,7,19,https://www.planetfitness.com/gyms/manhattan-harlem-125th-street-ny\npf_125,Sun,7,19,https://www.planetfitness.com/gyms/manhattan-harlem-125th-street-ny\npf_west,Mon,5,23,https://www.planetfitness.com/gyms/manhattan-midtown-west-ny\npf_west,Tue,5,23,https://www.planetfitness.com/gyms/manhattan-midtown-west-ny\npf_west,Wed,5,23,https://www.planetfitness.com/gyms/manhattan-midtown-west-ny\npf_west,Thu,5,23,https://www.planetfitness.com/gyms/manhattan-midtown-west-ny\npf_west,Fri,5,22,https://www.planetfitness.com/gyms/manhattan-midtown-west-ny\npf_west,Sat,7,19,https://www.planetfitness.com/gyms/manhattan-midtown-west-ny\npf_west,Sun,7,19,https://www.planetfitness.com/gyms/manhattan-midtown-west-ny\ny_west,Mon,6,21,https://ymcanyc.org/locations/west-side-ymca\ny_west,Tue,6,21,https://ymcanyc.org/locations/west-side-ymca\ny_west,Wed,6,21,https://ymcanyc.org/locations/west-side-ymca\ny_west,Thu,6,21,https://ymcanyc.org/locations/west-side-ymca\ny_west,Fri,6,21,https://ymcanyc.org/locations/west-side-ymca\ny_west,Sat,8,17,https://ymcanyc.org/locations/west-side-ymca\ny_west,Sun,8,17,https://ymcanyc.org/locations/west-side-ymca\ny_vand,Mon,6,21,https://ymcanyc.org/locations/vanderbilt-ymca\ny_vand,Tue,6,21,https://ymcanyc.org/locations/vanderbilt-ymca\ny_vand,Wed,6,21,https://ymcanyc.org/locations/vanderbilt-ymca\ny_vand,Thu,6,21,https://ymcanyc.org/locations/vanderbilt-ymca\ny_vand,Fri,6,21,https://ymcanyc.org/locations/vanderbilt-ymca\ny_vand,Sat,8,17,https://ymcanyc.org/locations/vanderbilt-ymca\ny_vand,Sun,8,17,https://ymcanyc.org/locations/vanderbilt-ymca\ny_mcb,Mon,6,21,https://ymcanyc.org/locations/mcburney-ymca\ny_mcb,Tue,6,21,https://ymcanyc.org/locations/mcburney-ymca\ny_mcb,Wed,6,21,https://ymcanyc.org/locations/mcburney-ymca\ny_mcb,Thu,6,21,https://ymcanyc.org/locations/mcburney-ymca\ny_mcb,Fri,6,21,https://ymcanyc.org/locations/mcburney-ymca\ny_mcb,Sat,8,17,https://ymcanyc.org/locations/mcburney-ymca\ny_mcb,Sun,8,17,https://ymcanyc.org/locations/mcburney-ymca","type":"text"},{"name":"nearby_gyms.csv","content":"gym_id,gym,address,rate,unit,minimum_months,enrollment_known,annual_known,day_rate,plan_note,branch_url,additional_facility_source,rate_source,day_source,rack_documented,cardio_documented,sauna_documented,court_documented\npf_177,Planet Fitness · 177th Street,\"4168 Broadway, New York, NY 10033\",24,month,1,29,59,0,Classic No Commitment. Single visit assumes eligibility for the app trial.,https://www.planetfitness.com/gyms/manhattan-177th-street-ny/,,https://www.planetfitness.com/gyms/manhattan-177th-street-ny/,https://www.planetfitness.com/daypass,0,1,0,0\ncrunch_inwood,Crunch · Inwood,\"415 W 207th St, New York, NY 10034\",21.99,month,2,49,0,,Base floor access; two months of dues minimum. Annual and other fees may apply.,https://www.crunch.com/locations/inwood,,https://www.crunch.com/locations/inwood,,0,1,0,0\nnysc_145,NYSC · W 145th Street,\"303 W 145th St, New York, NY 10039\",62,month,1,19.73,79.99,,\"Neighborhood month-to-month. Third-party rate snapshot. Rack, cardio and sauna details are member-reported (2025).\",https://www.newyorksportsclubs.com/clubs/145th-frederick-douglass-blvd/,https://www.reddit.com/r/Harlem/comments/1iwcfxk/ny_sports_club_on_145th_street/,https://www.gympricing.com/gyms/nysc-w-145th-street-harlem-nyc,,1,1,1,0\nequinox_92,Equinox · West 92nd Street,\"2465 Broadway, New York, NY 10025\",350,month,12,0,0,,\"All Access, 12-month commitment. Third-party rate snapshot.\",https://www.equinox.com/clubs/new-york/uptown/west92nd,,https://gympricing.com/gyms/equinox-west-92nd-street-upper-west-side-nyc,,0,0,0,0\nlifetime_midtown,Life Time · Midtown,\"110 W 56th St, New York, NY 10019\",348,month,1,0,0,103,Starting monthly price. Surcharges may apply.,https://www.lifetime.life/locations/ny/midtown/workout-floor.html,https://www.lifetime.life/locations/ny/midtown/memberships/daypass.html,https://www.lifetime.life/locations/ny/midtown/memberships.html,https://www.lifetime.life/locations/ny/midtown/memberships/daypass.html,0,1,1,0\nchelsea_piers,Chelsea Piers Fitness · Chelsea,\"Pier 60, 20th St and Hudson River Park, New York, NY\",295,month,1,0,0,,Single club dues. Third-party rate. Other charges may apply.,https://www.chelseapiers.com/fitness-chelsea,https://fitness.chelseapiers.com/locations/chelsea-ny,https://gympricing.com/gyms/chelsea-piers-chelsea-nyc,,1,1,1,1\nymca_harlem,YMCA · Harlem,\"180 W 135th St, New York, NY 10030\",71,month,1,0,0,,Student ID; enroll in person. Joining fees may apply.,https://ymcanyc.org/locations/harlem-ymca,,https://ymcanyc.org/locations/harlem-ymca/membership,,0,1,1,1\nhaven,Columbia · 50 Haven Athletic Center,\"50 Haven Ave, New York, NY 10032\",0,month,1,0,0,0,Included for the CUIMC student group studied.,https://www.cuimc.columbia.edu/about-us/faculty-staff-students/campus-services/50-haven-athletic-center/facilities-and-equipment,https://humanresources.columbia.edu/content/physical-fitness,Project team confirmation,,0,1,1,1\ndodge,Columbia · Dodge Fitness Center,\"3030 Broadway, New York, NY 10027\",155.5,term,1,0,0,,Fall 2026 discounted term through Dec 23. Guest entry requires a member escort and is excluded.,https://perec.columbia.edu/Memberships,https://www.vagelos.columbia.edu/education/academic-programs/programs-physical-therapy/doctor-physical-therapy/student-resources,https://perec.columbia.edu/membershipinfo,,0,1,1,1\npf_dy,Planet Fitness · Dyckman Street,\"177 Dyckman St, New York, NY\",24,month,1,29,59,0,Classic No Commitment. Single visit assumes eligibility for the app trial.,https://www.planetfitness.com/gyms/manhattan-dyckman-st-ny,,https://www.planetfitness.com/gyms/manhattan-dyckman-st-ny,https://www.planetfitness.com/daypass,0,1,0,0\npf_125,Planet Fitness · Harlem 125th Street,\"208 W 125th St, New York, NY\",24,month,1,29,59,0,Classic No Commitment. Single visit assumes eligibility for the app trial.,https://www.planetfitness.com/gyms/manhattan-harlem-125th-street-ny,,https://www.planetfitness.com/gyms/manhattan-harlem-125th-street-ny,https://www.planetfitness.com/daypass,0,1,0,0\npf_west,Planet Fitness · Midtown West,\"423 W 55th St, New York, NY\",24,month,1,29,59,0,Classic No Commitment. Single visit assumes eligibility for the app trial.,https://www.planetfitness.com/gyms/manhattan-midtown-west-ny,,https://www.planetfitness.com/gyms/manhattan-midtown-west-ny,https://www.planetfitness.com/daypass,0,1,0,0\ny_west,YMCA · West Side,\"5 W 63rd St, New York, NY\",104,month,1,0,0,,Student ID; enroll in person. Joining fees may apply.,https://ymcanyc.org/locations/west-side-ymca,,https://ymcanyc.org/locations/west-side-ymca/membership,,0,1,1,1\ny_vand,YMCA · Vanderbilt,\"224 E 47th St, New York, NY\",104,month,1,0,0,,Student ID; enroll in person. Joining fees may apply.,https://ymcanyc.org/locations/vanderbilt-ymca,,https://ymcanyc.org/locations/vanderbilt-ymca/membership,,0,1,1,1\ny_mcb,YMCA · McBurney,\"125 W 14th St, New York, NY\",104,month,1,0,0,,Student ID; enroll in person. Joining fees may apply.,https://ymcanyc.org/locations/mcburney-ymca,,https://ymcanyc.org/locations/mcburney-ymca/membership,,0,1,1,1","type":"text"},{"name":"transit_estimates.csv","content":"gym_id,line,waypoints,latitude,longitude,estimated_walk_km,estimated_rail_km,estimated_route_km,motion_minutes,paid_trip,method\npf_dy,A,s168 s175 sdy,40.8643,-73.9256,0.69,3.01,3.7,21,TRUE,Illustrative waypoint model; approximate coordinates; not measured or timetable-routed\npf_125,A,s168 s145 s125,40.8094,-73.949700000000007,0.81,3.48,4.28,22,TRUE,Illustrative waypoint model; approximate coordinates; not measured or timetable-routed\npf_west,A,s168 s145 s125 s59,40.767,-73.9873,1.04,8.84,9.89,36,TRUE,Illustrative waypoint model; approximate coordinates; not measured or timetable-routed\ny_west,A,s168 s145 s125 s59,40.7707,-73.9802,0.83,8.84,9.67,33,TRUE,Illustrative waypoint model; approximate coordinates; not measured or timetable-routed\ny_vand,A,s168 s145 s125 s59,40.7533,-73.9714,2.8,8.84,11.65,60,TRUE,Illustrative waypoint model; approximate coordinates; not measured or timetable-routed\ny_mcb,A,s168 s145 s125 s59 s14,40.7373,-73.9968,1.24,12.35,13.59,46,TRUE,Illustrative waypoint model; approximate coordinates; not measured or timetable-routed\nhaven,Same building,,40.8433,-73.9421,0,0,0,3,FALSE,Illustrative waypoint model; approximate coordinates; not measured or timetable-routed\npf_177,A,s168 s175,40.8478,-73.9391,0.53,0.74,1.28,13,TRUE,Illustrative waypoint model; approximate coordinates; not measured or timetable-routed\ncrunch_inwood,1,s168 s181 s191 s207,40.864,-73.9167,0.68,3.2,3.88,22,TRUE,Illustrative waypoint model; approximate coordinates; not measured or timetable-routed\nnysc_145,A,s168 s145,40.8234,-73.9416,0.78,1.81,2.59,19,TRUE,Illustrative waypoint model; approximate coordinates; not measured or timetable-routed\nymca_harlem,C,s168 s145 s135,40.8159,-73.9425,1.05,2.63,3.68,25,TRUE,Illustrative waypoint model; approximate coordinates; not measured or timetable-routed\nequinox_92,1,s168 s125one s116 s96,40.7912,-73.9734,0.84,5.89,6.73,30,TRUE,Illustrative waypoint model; approximate coordinates; not measured or timetable-routed\nlifetime_midtown,A,s168 s145 s125 s59,40.7639,-73.9779,1.19,8.84,10.03,38,TRUE,Illustrative waypoint model; approximate coordinates; not measured or timetable-routed\nchelsea_piers,C,s168 s145 s125 s59 s23,40.7478,-74.0091,1.64,11.68,13.32,56,TRUE,Illustrative waypoint model; approximate coordinates; not measured or timetable-routed\ndodge,1,s168 s125one s116,40.8099,-73.9624,0.8,4.21,5.01,26,TRUE,Illustrative waypoint model; approximate coordinates; not measured or timetable-routed","type":"text"}];
+document.getElementById("open-planner").href = "https://shinylive.io/r/app/#code=" + LZString.compressToEncodedURIComponent(JSON.stringify(files));
+</script>
+</div>
+
+
+
+
+</div>
+
+<script>
+
+// add bootstrap table styles to pandoc tables
+function bootstrapStylePandocTables() {
+  $('tr.odd').parent('tbody').parent('table').addClass('table table-condensed');
+}
+$(document).ready(function () {
+  bootstrapStylePandocTables();
+});
+
+
+</script>
+
+<!-- tabsets -->
+
+<script>
+$(document).ready(function () {
+  window.buildTabsets("TOC");
+});
+
+$(document).ready(function () {
+  $('.tabset-dropdown > .nav-tabs > li').click(function () {
+    $(this).parent().toggleClass('nav-tabs-open');
+  });
+});
+</script>
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

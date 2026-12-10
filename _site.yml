@@ -1,0 +1,35 @@
+name: "Beyond the Gym: Exploring Socioeconomic Inequality and Health Equity in New York City"
+output_dir: "."
+favicon: images/favicon.svg
+navbar:
+  title: "Beyond NYC Gym"
+  left:
+    - text: "Home"
+      href: index.html
+    - text: "Deep Dives"
+      menu:
+        - text: "Getting Fit in NYC: What's Out There?"
+          href: gym.html
+        - text: "CUMC Student Gym Guide"
+          href: cumc_guide.html
+        - text: "Staying Steady at 65+"
+          href: falls.html
+        - text: "Diabetes & Gym Access"
+          href: diabetes.html
+    - text: "Our Groundwork"
+      href: data.html
+    - text: "Report"
+      href: report.html
+  right:
+    - icon: fa-github
+      href: https://github.com/anna-yl6377/p8105_final_project
+output:
+  html_document:
+    self_contained: false
+    theme: cosmo
+    highlight: textmate
+    toc: true
+    toc_float:
+      collapsed: false
+      smooth_scroll: true
+    css: css/styles.css

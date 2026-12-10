@@ -1,0 +1,276 @@
+---
+title: 'Fall prevention: summary report'
+author: "Hongtong Lin"
+output: 
+  html_document:
+    toc: TRUE
+    toc_float: TRUE
+    self_contained: FALSE
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(ggplot2)
+library(plotly)
+library(tidyverse)
+library(leaflet)
+library(leafsync)
+library(sf)
+library(here)
+library(kableExtra)
+```
+
+```{css, echo=FALSE}
+p.caption, .caption {
+  color: #6c757d;
+  font-size: 0.9em;
+  font-style: italic;
+}
+```
+
+# Staying Steday at 65+  
+
+## Motivation
+
+As [Department of Health in New York State](https://www.health.ny.gov/prevention/injury_prevention/falls_in_older_adults_nys.htm) has published online, among adults 65 and older who are hospitalized because of a fall, 11% later experience a traumatic brain injury, and 27% suffer a hip fracture after their fall incidents. Since [Johns Hopkins Medicine](https://www.hopkinsmedicine.org/health/wellness-and-prevention/fall-prevention-exercises) writes that balance and strength training can help reduce the falling risk, it would be intriguing to dig deeper and find out:\
+1. where in NYC has a higher fall hospitalization rate;\
+2. if access to public and commercial exercise spaces is associated with the rate;\
+3. where in NYC has a higher fall rate with a lower access, and where has a lower fall rate with a lower access.
+
+## Data
+
+### Data Source and Description
+
+In the fall investigation section, the following data sources are used:\
+1. [Fall-related hospitalizations (age 65+)](https://a816-dohbesp.nyc.gov/IndicatorPublic/data-explorer/falls-among-older-adults/?id=2136&MeasureID=1278&GeoType=CD&TimePeriodID=298&overlay=none). This gives the senior fall hospitalization data in different NYC boroughs.\
+2. [All contracted providers for NYC aging](https://data.cityofnewyork.us/Social-Services/Department-for-the-Aging-NYC-Aging-All-Contracted-/cqc8-am9x/about_data). This data set includes Older Adult Center and Naturally Occurring Retirement Centers (NORC), which potentially have spaces for physical exercises.\
+3. `osmdata` R package. This helps us find more potential public fitness spaces within YMCA/Jewish Community Centers (JCC).\
+4. `tidycensus` R package. This pulls potential predictors/factors that might be associated with fall hospitalization rate in seniors.
+
+### Data Cleaning and Processing
+
+**1. Falls outcome**
+
+- We pooled the 5 years (2019-2023) data for each district to sum the counts and person-years for a more stable rate per 100k seniors. Person-years÷5 then gives the average yearly 65+ population (pop65), which is the denominator for every access rate.\
+- COVID check. We used Spearman rank correlation to check the rate with and without 2020-2021, and the district rankings barely moved (Spearman ρ = 0.986), so we continued to pool the 2019-2023 rates.
+
+**2. Fitness spaces**
+
+- The key cleaning step here was to use the building ID (BIN) as the key to collapse multiple contracts at one building. Similar de-duplication method was used to flag a place if it had the same name as another within about 100 meters (330 ft).
+
+- We restricted all spaces/facilities within the Community District through filtering out the Park/Airport and outside-of-nyc areas, with the code `filter(boro_cd %% 100 <= 18)`.\
+
+- Commercial gyms were tagged as `fitness_centre`, so `sports_centre` is dropped.
+
+**3. Demographic covariates**
+
+- Table B17001: poverty, 65+
+
+- Table B09021: living alone, 65+.
+
+- Table B18105: walking difficulty, 65+.
+
+- Each tract was not counted twice through setting `largest = TRUE`.
+
+- We summed the counts by district and calculated percentages.
+
+**4. Master Table**
+
+- 59 rows in total. One row per district with fall counts, fall rates per 10k for each exercise type, and the three demographic census percentages.
+
+## Exploratory analysis
+
+### Fall-related Hospitalizations Overview: Line Plots
+
+```{r, echo=FALSE, out.width = "90%", fig.align="center"}
+knitr::include_graphics(here("fall_prevention",
+                             "older_adults_data_wrangling_HL_20261116_files",
+                             "figure-gfm",
+                             "falls-trend-1.png"))
+```
+<p class="fig-caption">Figure 1: Fall-related Hospitalizations among older adults, 2019-2023</p>  
+
+
+Overall, NYC had an average of around 1,500 falls per 100,000 65+ adults. There was a slight dip in 2020 during COVID when people were nervous about going to the hospitals. This did not necessarily mean there were fewer fall incidents in 2020 and 2021. Among five boroughs in NYC, Brooklyn and Queens had fall rates below the NYC overall rate; Manhattan showed a similar pattern as the overall trend; Bronx and Staten Island showed higher fall rates than the overall rate. Noticeably, Staten Island had the highest fall rate, with around 2,500 rates per 100,000 seniors in 2019, 2022, and 2023.
+
+### Mapping of Fall Rates and Exercise Sites
+
+```{r echo =FALSE}
+read_rds(here("fall_prevention", "images", "synced_plotly_fall_site.rds")) |> 
+  layout(autosize = TRUE, height = 500)
+```
+
+<p class="fig-caption">Figure 2: Synced Maps of Fall Rates and Exercise Sites</p>
+
+</p>
+
+The map fits the fall rate patterns we saw in the line plot: Staten Island somehow had the severe fall hospitalizations.
+
+### Modeling: Negative Binomial Analysis
+
+**Poisson Modeling**
+
+```{r poisson, echo = FALSE, message = FALSE}
+cd_master <- read_csv(
+  here("data_import", "fall_prevention", "processed",
+       "nyc_fall_fitness_acs_master_20261204.csv")
+) |> 
+  mutate(
+    n_sites_total = n_commercial_gym + n_ymca_jcc + n_rec_center + n_older_adult_center + n_norc,
+    sites_per_10k = (n_sites_total / pop65) * 10000
+  )
+
+cd_mod <- cd_master |> 
+  mutate(
+  total_per_10k = n_sites_total / pop65 * 10000
+)
+
+# --- offset function turns counts into counts/person-year, a rate --- #
+mod1_pois <- glm(falls_n ~ total_per_10k + offset(log(pop65_yrs)), family = poisson, data = cd_mod)
+
+# --- converts from log scale into incidence rate ratios --- #
+broom::tidy(mod1_pois, exponentiate = TRUE, conf.int = TRUE) |> 
+  knitr::kable()
+
+# --- check overdispersion to see if Poisson is a good fit or not --- #
+print(str_c("Pearson Dispersion: ", sum(residuals(mod1_pois, type = "pearson")^2) / df.residual(mod1_pois)))
+```
+
+Overdisperion was spotted in the Poisson Model. Let's switch to Negative Binomial anlaysis.\
+<br><br> **Negative Binomial Analysis before Adjustment**
+
+```{r NB no adjustment, message=FALSE, echo=FALSE}
+options(pillar.sigfig = 5)
+
+mod1_nb <- MASS::glm.nb(falls_n ~ total_per_10k + offset(log(pop65_yrs)), data = cd_mod)
+
+
+print(str_c("Pearson Dispersion: ", sum(residuals(mod1_nb, type = "pearson")^2) / df.residual(mod1_nb)))
+
+# --- Akaike information criterion to check which model fits better --- #
+AIC(mod1_pois, mod1_nb) |> knitr::kable()
+
+broom::tidy(mod1_nb, exponentiate = TRUE, conf.int = TRUE) |> 
+  knitr::kable()
+```
+
+- Through the Akaike information criterion (AIC) check, the Negative Binomial (NB) model had a lower AIC compared to the Poisson model, so the NB model is a better model here.  
+
+- Before any addition of other predictors, there was no association between the total exercise sites per 10,000 with the fall rate.  
+
+
+<br><br><br>
+
+**Negative Binomial Analysis with Adjustment**
+
+```{r NB with adjustment }
+mod2_nb <- MASS::glm.nb(falls_n ~ total_per_10k + pct_poverty_65 + pct_alone_65 + offset(log(pop65_yrs)), data = cd_mod)
+
+mod2_nb |> broom::tidy(exponentiate = TRUE, conf.int = TRUE) |> knitr::kable()
+
+mod3_nb <- MASS::glm.nb(falls_n ~ total_per_10k + pct_poverty_65 + pct_alone_65 + pct_walk_diff_65 + offset(log(pop65_yrs)), data = cd_mod)
+
+mod3_nb |> broom::tidy(exponentiate = TRUE, conf.int = TRUE)|> knitr::kable()
+```
+
+<br> **Collinearity Check**
+
+```{r collinearity and VIF in the full models, echo = FALSE}
+cd_mod |>
+  select(total_per_10k, pct_poverty_65, pct_alone_65, pct_walk_diff_65) |>
+  cor() |>
+  round(2) |>
+  as_tibble(rownames = "variable") |> 
+  mutate(across(-variable, \(x) cell_spec(
+    x,
+    # red + bold when |r| > 0.5, except the diagonal (a variable with itself = 1)
+    color = if_else(abs(x) > 0.8 & x != 1, "red", "black"),
+    bold  = abs(x) > 0.8 & x != 1
+  ))) |>
+  kable(format = "html", escape = FALSE) |>  # escape = FALSE so the color code works
+  kable_styling(full_width = FALSE)
+
+# --- check VIF: how much is each coefficient's variance inflated because of the other predictors? --- #
+car::vif(mod3_nb) |> 
+  round(2) |>
+  as_tibble(rownames = "variable") |> 
+  mutate(
+    across(-variable, \(x) cell_spec(
+    x,
+    # red + bold when |r| > 0.5, except the diagonal (a variable with itself = 1)
+    color = if_else(abs(x) > 5 & x != 1, "red", "black"),
+    bold  = abs(x) > 5 & x != 1
+  ))) |>
+  rename("VIF" = "value") |> 
+  kable(format = "html", escape = FALSE) |>  # escape = FALSE so the color code works
+  kable_styling(full_width = FALSE)
+```
+
+- Poverty and walking difficulty were highly correlated (r = 0.90), so their separate effects in Model 3 could not be distinguished.
+- VIF \> 5 for pct_poverty_65 and pct_walk_diff shows that the separate effects of the latter two in Model 3 should not be interpreted.
+
+### Quadrant Plot:
+
+#### Where in NYC has a higher fall rate with a lower access, and where has a lower fall rate with a lower access?
+
+```{r, echo =FALSE, message = FALSE, warning=FALSE}
+readRDS(here("fall_prevention", "images", "quadrant_plotly.rds"))|> 
+  layout(autosize = TRUE, height = 500)
+```
+
+<p style="color: #6c757d; font-size: 0.9em; font-style: italic; text-align: center; margin-top: 8px;">
+
+<p class="fig-caption">Figure 3: Quadrant Plot of Fall Hospitalization Rate v.s. Exercise Places</p>
+
+</p>
+
+
+<br>
+
+<p><strong>Low fall rate, Low access:</strong></p>
+
+```{r quad df, message=FALSE, warning=FALSE, echo=FALSE}
+quad_df <- read_csv(here("data_import", "fall_prevention", "processed", "quad_master_20261207.csv"))
+quad_df |>
+  filter(quadrant == "Low falls, low access") |>
+  select(borough, falls_rate, total_per_10k, falls_n, pop65_yrs, cd_label) |> 
+  group_by(borough) |> 
+  summarise(
+  count             = n(),                        
+  pooled_falls_rate = sum(falls_n) / sum(pop65_yrs) * 100000,   # all seniors in the group
+  mean_site_per_10k = mean(total_per_10k)
+) |> 
+  arrange(desc(count)) |> 
+  knitr::kable()
+```
+
+- Bronx has the higher falls with lower access to exercise places.\
+- Of the 17 districts with lower fall rates and lower access to exercise sites, 14 were in Queens and Brooklyn (8 of Queens' 14 districts); none were in Staten Island.
+
+## Discussion
+
+### Some Key Findings
+
+1.  Among 5 boroughs in NYC, Staten Island had the highest fall rate in 65+ adults from 2019 to 2023.\
+
+2.  Bronx has the higher falls with lower access to exercise places.\
+
+3.  Of the 17 districts with lower fall rates and lower access to exercise sites, 14 were in Queens and Brooklyn (8 of Queens' 14 districts); none were in Staten Island.
+
+4.  Total number of exercise sites is not associated with senior fall hospitalization rate, with or without adjustments for poverty status and living alone or not.
+
+### Limitations
+
+**1. Time Mismatch.** Fall data were pooled over 2019-2023, but the exercise site lists are just 2026 snapshots. Some gyms and centers may not have existed or may have closed over the past several years.
+
+**2. OpenStreetMap is incomplete.** OpenStreetMap is completely volunteer-mapped, so commercial gym coverage is likely incomplete on OpenStreetMap.
+
+**3. Ecological, cross-sectional design.** Everything in this analysis is at the community-district level, so it is not allowed to apply any null finding/association to any individual.
+
+## So What? What's next?
+
+- If possible, check whether districts that added more senior programs/centers later had a decreased fall hospitalization rates afterwards.
+
+- To avoid ecological fallacy, use health survey data that potentially links a person's exercise habits and health history.
+
+- An interesting finding in my section is that there are 17 out of 59 (\~28.8%) districts in NYC show lower fall hospitalization rates with lower access to exercise spaces. So **what are and are not in those places that produce these results?**

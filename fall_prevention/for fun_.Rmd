@@ -1,0 +1,451 @@
+---
+title: "What drives fall rates? Income, language and who lives there (exploratory, just for fun)"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(message = FALSE, warning = FALSE)
+
+library(tidyverse)
+library(here)
+library(sf)
+library(tidycensus)
+library(tigris)
+options(tigris_use_cache = TRUE)
+```
+
+## Why this file
+
+Two hypotheses, decided **before** looking at the data:
+
+1. **Socioeconomic status (income).** Richer older adults have more resources (insurance,
+   PT, home modifications) to prevent falls. Poverty and insurance type were null, so this
+   is the last, most direct SES test: income of households headed by someone 65+.
+2. **Who lives there (language / ethnicity).** The last screen found fewer fall
+   hospitalizations where more seniors are uninsured (a marker of immigrant neighborhoods)
+   and more where seniors live alone. Limited English and the share of non-Hispanic white
+   seniors test that lead more directly.
+
+Plus three descriptive views an analyst would look at: falls by **borough**, the
+**extreme districts**, and the **positive deviants** (low falls despite low access).
+
+All ACS 2019–2023 5-year, tract level, added up to the 59 community districts.
+
+## 1. Read the master table and last session's columns
+
+```{r read}
+cd_master <- read_csv(here("data_import", "fall_prevention", "processed",
+                           "nyc_fall_fitness_acs_master_20261204.csv")) |>
+  mutate(
+    n_total_access = n_commercial_gym + n_ymca_jcc + n_rec_center +
+                     n_older_adult_center + n_norc,
+    total_per_10k  = n_total_access / pop65 * 10000
+  )
+
+# insurance + age columns from fall_drivers_insurance_age.Rmd (includes pop65_acs)
+ins_age_cd <- read_csv(here("data_import", "fall_prevention", "processed",
+                            "nyc_cd_insurance_age_20261207.csv"))
+
+nrow(cd_master); nrow(ins_age_cd)   # both 59
+```
+
+## 2. Census variables
+
+```{r define acs variables}
+nyc_county <- c("005", "047", "061", "081", "085")
+
+acs_vars_ses <- c(
+  # --- B19037: households with a 65+ householder, by household income ---
+  hh65_all          = "B19037_053",                       # all 65+ households
+  hh65_lt25_a = "B19037_054", hh65_lt25_b = "B19037_055",  # < $10k, $10–15k
+  hh65_lt25_c = "B19037_056", hh65_lt25_d = "B19037_057",  # $15–20k, $20–25k
+  hh65_100_a  = "B19037_066", hh65_100_b  = "B19037_067",  # $100–125k, $125–150k
+  hh65_100_c  = "B19037_068", hh65_100_d  = "B19037_069",  # $150–200k, $200k+
+
+  # --- B19050: aggregate household income, 65+ householders (for mean income) ---
+  inc_agg_65 = "B19050_005",
+
+  # --- B16004: language at home + English ability, age 65+ ---
+  lang65_all        = "B16004_046",
+  english_only_65   = "B16004_047",
+  # limited English = speaks English less than "very well" (Census definition):
+  lep_spa_well = "B16004_050", lep_spa_notwell = "B16004_051", lep_spa_none = "B16004_052",
+  lep_ie_well  = "B16004_055", lep_ie_notwell  = "B16004_056", lep_ie_none  = "B16004_057",
+  lep_api_well = "B16004_060", lep_api_notwell = "B16004_061", lep_api_none = "B16004_062",
+  lep_oth_well = "B16004_065", lep_oth_notwell = "B16004_066", lep_oth_none = "B16004_067",
+
+  # --- B01001H: non-Hispanic white, 65+ (denominator = pop65_acs from last session) ---
+  whnh_65to74_m = "B01001H_014", whnh_75to84_m = "B01001H_015", whnh_85_m = "B01001H_016",
+  whnh_65to74_f = "B01001H_029", whnh_75to84_f = "B01001H_030", whnh_85_f = "B01001H_031"
+)
+
+length(acs_vars_ses)   # 9 + 1 + 14 + 6 = 30
+```
+
+## 3. Download tract data (only the first time)
+
+```{r download}
+acs_path_ses <- here("data_import", "fall_prevention", "processed",
+                     "acs5_2019to2023_nyc_tracts_ses_lang_20261207.rds")
+
+if (!file.exists(acs_path_ses)) {
+  get_acs(geography = "tract",
+          state = "NY", county = nyc_county,
+          variables = acs_vars_ses,
+          year = 2023,
+          survey = "acs5") |>
+    write_rds(acs_path_ses)
+}
+
+acs_tract_ses <- read_rds(acs_path_ses)
+
+acs_tract_ses |> count(variable) |> nrow()   # should be 30
+
+# aggregate income is sometimes suppressed for small tracts -> how many NAs?
+acs_tract_ses |>
+  filter(is.na(estimate)) |>
+  count(variable)
+```
+
+## 4. Tract → community district (same rule as before)
+
+```{r tract to cd}
+cd_all <- st_read(here("data_import", "fall_prevention",
+                       "Community_Districts_20261201.geojson"), quiet = TRUE) |>
+  mutate(boro_cd = as.numeric(boro_cd)) |>
+  select(boro_cd) |>
+  st_transform(2263)
+
+nyc_tract_cd <- tracts(state = "NY", county = nyc_county,
+                       year = 2023, cb = TRUE) |>
+  select(GEOID) |>
+  st_transform(2263) |>
+  st_join(cd_all, largest = TRUE) |>
+  st_drop_geometry() |>
+  filter(boro_cd %% 100 <= 18)
+```
+
+## 5. Add tracts up to districts and compute measures
+
+```{r cd measures}
+ses_cd <- acs_tract_ses |>
+  inner_join(nyc_tract_cd, by = "GEOID") |>
+  group_by(boro_cd, variable) |>
+  summarise(estimate = sum(estimate, na.rm = TRUE), .groups = "drop") |>
+  pivot_wider(names_from = variable, values_from = estimate) |>
+  left_join(ins_age_cd |> select(boro_cd, pop65_acs), by = "boro_cd") |>
+  mutate(
+    # --- income (households headed by someone 65+) ---
+    mean_inc_hh65_k  = inc_agg_65 / hh65_all / 1000,     # mean income, $ thousands
+    pct_hh65_lt25k   = (pick(starts_with("hh65_lt25")) |> rowSums()) / hh65_all * 100,
+    pct_hh65_100kplus= (pick(starts_with("hh65_100"))  |> rowSums()) / hh65_all * 100,
+
+    # --- language ---
+    pct_lep_65          = (pick(starts_with("lep_")) |> rowSums()) / lang65_all * 100,
+    pct_english_only_65 = english_only_65 / lang65_all * 100,
+
+    # --- ethnicity ---
+    pct_whnh_65 = (pick(starts_with("whnh_")) |> rowSums()) / pop65_acs * 100
+  ) |>
+  select(boro_cd, mean_inc_hh65_k, starts_with("pct_"))
+
+nrow(ses_cd)   # 59
+
+ses_cd |>
+  select(-boro_cd) |>
+  summary() |>
+  knitr::kable()
+```
+
+## 6. Join everything and sanity-check
+
+```{r join}
+cd_drivers <- cd_master |>
+  left_join(ins_age_cd, by = "boro_cd") |>
+  left_join(ses_cd, by = "boro_cd")
+
+# do the SES measures agree with each other? (they should move together)
+cd_drivers |>
+  select(mean_inc_hh65_k, pct_hh65_100kplus, pct_hh65_lt25k,
+         pct_poverty_65, pct_medicare_priv_65, pct_dual_65) |>
+  cor(method = "spearman") |>
+  round(2) |>
+  knitr::kable()
+
+# do language, ethnicity and last session's lead (uninsured) move together?
+cd_drivers |>
+  select(pct_lep_65, pct_english_only_65, pct_whnh_65,
+         pct_uninsured_65, pct_alone_65) |>
+  cor(method = "spearman") |>
+  round(2) |>
+  knitr::kable()
+```
+
+## 7. The two pre-specified tests
+
+Spearman correlation (ranks) with a p-value from `cor.test()`.
+
+```{r prespecified}
+spearman_with_falls <- function(data, vars) {
+  map_dfr(vars, \(v) {
+    ct <- cor.test(data$falls_rate, data[[v]], method = "spearman", exact = FALSE)
+    tibble(variable = v, rho = unname(ct$estimate), p_value = ct$p.value)
+  }) |>
+    mutate(rho = round(rho, 2), p_value = signif(p_value, 2))
+}
+
+# Hypothesis 1: income  |  Hypothesis 2: limited English
+cd_drivers |>
+  spearman_with_falls(c("mean_inc_hh65_k", "pct_lep_65")) |>
+  knitr::kable()
+```
+
+## 8. Full screen (exploratory: many tests, read as leads only)
+
+With ~17 variables tested on 59 districts, one or two "significant" results are expected by
+chance alone, so anything here is a lead, not a finding.
+
+```{r full screen}
+screen_vars <- c("total_per_10k",
+                 "pct_poverty_65", "mean_inc_hh65_k", "pct_hh65_lt25k", "pct_hh65_100kplus",
+                 "pct_dual_65", "pct_medicare_only_65", "pct_medicare_priv_65",
+                 "pct_uninsured_65",
+                 "pct_lep_65", "pct_english_only_65", "pct_whnh_65",
+                 "pct_alone_65", "pct_walk_diff_65", "pct_85plus_65", "pct_inst_65")
+
+cd_drivers |>
+  spearman_with_falls(screen_vars) |>
+  arrange(desc(abs(rho))) |>
+  knitr::kable()
+```
+
+## 9. Falls by borough
+
+Borough rates are computed from **summed counts / summed person-years**, not by
+averaging district rates (averaging would treat a small district the same as a big one).
+
+```{r borough}
+cd_drivers |>
+  group_by(borough) |>
+  summarise(
+    n_districts        = n(),
+    borough_rate       = sum(falls_n) / sum(pop65_yrs) * 1e5,
+    lowest_district    = min(falls_rate),
+    highest_district   = max(falls_rate),
+    mean_inc_hh65_k    = mean(mean_inc_hh65_k),
+    pct_lep_65         = mean(pct_lep_65),
+    pct_whnh_65        = mean(pct_whnh_65),
+    pct_alone_65       = mean(pct_alone_65)
+  ) |>
+  arrange(desc(borough_rate)) |>
+  mutate(across(where(is.double), \(x) round(x, 1))) |>
+  knitr::kable()
+```
+
+## 10. The extremes: top 5 vs bottom 5 districts
+
+```{r extremes}
+key_cols <- c("cd_label", "borough", "falls_rate", "total_per_10k",
+              "mean_inc_hh65_k", "pct_poverty_65", "pct_lep_65", "pct_whnh_65",
+              "pct_alone_65", "pct_uninsured_65", "pct_85plus_65", "pct_inst_65")
+
+bind_rows(
+  cd_drivers |> slice_max(falls_rate, n = 5) |> mutate(group = "Highest falls"),
+  cd_drivers |> slice_min(falls_rate, n = 5) |> mutate(group = "Lowest falls")
+) |>
+  select(group, all_of(key_cols)) |>
+  mutate(across(where(is.double), \(x) round(x, 1))) |>
+  knitr::kable()
+```
+
+## 11. Positive deviants: low access, but low falls
+
+Same median split as the quadrant plot. The "Low falls, low access" districts are doing
+well *without* many places to exercise. What do they look like compared with the
+"High falls, low access" priority districts?
+
+```{r deviants}
+med_access <- median(cd_drivers$total_per_10k)
+med_falls  <- median(cd_drivers$falls_rate)
+
+cd_drivers |>
+  mutate(quadrant = case_when(
+    falls_rate >= med_falls & total_per_10k <  med_access ~ "High falls, low access",
+    falls_rate >= med_falls & total_per_10k >= med_access ~ "High falls, high access",
+    falls_rate <  med_falls & total_per_10k <  med_access ~ "Low falls, low access",
+    TRUE                                                  ~ "Low falls, high access"
+  )) |>
+  group_by(quadrant) |>
+  summarise(
+    n_districts      = n(),
+    falls_rate       = mean(falls_rate),
+    mean_inc_hh65_k  = mean(mean_inc_hh65_k),
+    pct_poverty_65   = mean(pct_poverty_65),
+    pct_lep_65       = mean(pct_lep_65),
+    pct_whnh_65      = mean(pct_whnh_65),
+    pct_alone_65     = mean(pct_alone_65),
+    pct_uninsured_65 = mean(pct_uninsured_65)
+  ) |>
+  mutate(across(where(is.double), \(x) round(x, 1))) |>
+  knitr::kable()
+```
+
+## 12. Quick look at the new variables
+
+```{r scatter, fig.width = 9, fig.height = 6}
+cd_drivers |>
+  select(borough, falls_rate, mean_inc_hh65_k, pct_hh65_100kplus,
+         pct_lep_65, pct_whnh_65) |>
+  pivot_longer(c(mean_inc_hh65_k, pct_hh65_100kplus, pct_lep_65, pct_whnh_65),
+               names_to = "variable", values_to = "value") |>
+  ggplot(aes(x = value, y = falls_rate, color = borough)) +
+  geom_point(alpha = 0.8) +
+  facet_wrap(~ variable, scales = "free_x") +
+  labs(x = NULL, y = "Fall hospitalizations per 100,000 (65+)", color = NULL) +
+  theme_minimal() +
+  theme(legend.position = "bottom")
+```
+
+## 13. Save the new columns
+
+```{r save}
+write_csv(ses_cd,
+          here("data_import", "fall_prevention", "processed",
+               "nyc_cd_income_language_20261207.csv"))
+```
+
+## 14. Random try: interaction terms
+
+**Question:** does the link between access and falls *depend on* who lives there?
+For example, maybe gyms only help where seniors can afford them (income, privileged
+insurance), or where they don't live alone.
+
+An interaction `access × modifier` lets the access effect change with the modifier.
+One interaction per model (4 models), each compared with the same model without it.
+
+**Caution:** interactions need far more data than main effects. With 59 districts these
+tests have low power, and 4 of them means one could look "significant" by chance.
+This was left out of the main plan on purpose; treat it as exploration.
+
+### 14a. Prepare: center and rescale
+
+Centering (subtracting the mean) makes each main effect mean "at an average district",
+so the numbers stay readable when an interaction is in the model.
+
+```{r interaction prep}
+cd_int <- cd_drivers |>
+  mutate(
+    access5_c = (total_per_10k        - mean(total_per_10k))        / 5,   # per 5 places / 10k
+    pov10_c   = (pct_poverty_65       - mean(pct_poverty_65))       / 10,  # per 10 pp
+    alone10_c = (pct_alone_65         - mean(pct_alone_65))         / 10,  # per 10 pp
+    priv10_c  = (pct_medicare_priv_65 - mean(pct_medicare_priv_65)) / 10,  # per 10 pp
+    inc10_c   = (mean_inc_hh65_k      - mean(mean_inc_hh65_k))      / 10   # per $10k
+  )
+
+# which modifier, and which other covariates go with it
+# (income replaces poverty in its model: they measure the same thing)
+int_specs <- tibble(
+  modifier = c("pov10_c", "alone10_c", "priv10_c", "inc10_c"),
+  label    = c("Poverty (per 10 pp)", "Living alone (per 10 pp)",
+               "Medicare + private (per 10 pp)", "Income 65+ households (per $10k)"),
+  others   = c("alone10_c", "pov10_c", "pov10_c + alone10_c", "alone10_c")
+)
+```
+
+### 14b. Fit the models
+
+```{r interaction fit, warning = TRUE}
+# builds and fits the model pair for one modifier
+fit_pair <- function(modifier, others) {
+  f_base <- as.formula(str_glue(
+    "falls_n ~ access5_c + {modifier} + {others} + offset(log(pop65_yrs))"))
+  f_int  <- as.formula(str_glue(
+    "falls_n ~ access5_c * {modifier} + {others} + offset(log(pop65_yrs))"))  # * = both main effects + interaction
+  list(base = MASS::glm.nb(f_base, data = cd_int),
+       int  = MASS::glm.nb(f_int,  data = cd_int))
+}
+
+int_fits <- int_specs |>
+  mutate(models = map2(modifier, others, fit_pair))
+```
+
+### 14c. Results
+
+- **Interaction RR**: how much the access RR (per 5 places / 10k) is *multiplied*
+  for each 10-unit increase in the modifier. 1 = the access effect doesn't depend on it;
+  below 1 = access looks more protective where the modifier is higher.
+- **LRT p**: likelihood ratio test, "does adding the interaction improve the model?"
+
+```{r interaction table}
+int_fits |>
+  mutate(result = map(models, \(m) {
+    lrt <- anova(m$base, m$int)                     # likelihood ratio test
+    broom::tidy(m$int, exponentiate = TRUE, conf.int = TRUE) |>
+      filter(str_detect(term, ":")) |>              # keep only the interaction row
+      mutate(lrt_p = lrt$`Pr(Chi)`[2])
+  })) |>
+  select(label, result) |>
+  unnest(result) |>
+  transmute(modifier = label,
+            interaction_rr = round(estimate, 3),
+            ci = str_c(round(conf.low, 3), "–", round(conf.high, 3)),
+            wald_p = signif(p.value, 2),
+            lrt_p  = signif(lrt_p, 2)) |>
+  knitr::kable()
+```
+
+### 14d. Picture: predicted fall rate vs access, at low vs high modifier
+
+Predicted rate per 100,000 person-years, with the other covariates held at their
+average. Low/high = 10th/90th percentile of the modifier. Access is shown up to its
+95th percentile to avoid extrapolating into the few extreme districts.
+Parallel lines = no interaction.
+
+```{r interaction plot, fig.width = 9, fig.height = 6}
+predict_lines <- function(model, modifier, label) {
+  lo_hi <- quantile(cd_int[[modifier]], c(0.1, 0.9))
+
+  grid <- expand_grid(
+    access5_c = seq(min(cd_int$access5_c), quantile(cd_int$access5_c, 0.95),
+                    length.out = 50),
+    level     = c("Low (10th pct)", "High (90th pct)")
+  ) |>
+    mutate(pov10_c = 0, alone10_c = 0, priv10_c = 0, inc10_c = 0,  # others at average
+           pop65_yrs = 1e5)                                         # -> rate per 100k
+
+  grid[[modifier]] <- if_else(grid$level == "Low (10th pct)", lo_hi[1], lo_hi[2])
+
+  grid |>
+    mutate(pred_rate     = predict(model, newdata = grid, type = "response"),
+           total_per_10k = access5_c * 5 + mean(cd_int$total_per_10k),  # back to real units
+           label         = label)
+}
+
+int_fits |>
+  mutate(lines = pmap(list(models, modifier, label),
+                      \(m, mod, lab) predict_lines(m$int, mod, lab))) |>
+  select(lines) |>
+  unnest(lines) |>
+  ggplot(aes(x = total_per_10k, y = pred_rate, color = level)) +
+  geom_line(linewidth = 1) +
+  facet_wrap(~ label) +
+  scale_color_manual(values = c("Low (10th pct)" = "grey55",
+                                "High (90th pct)" = "#C0392B")) +
+  labs(x = "Exercise places per 10,000 adults 65+",
+       y = "Predicted fall hospitalizations per 100,000",
+       color = "Modifier level") +
+  theme_minimal() +
+  theme(legend.position = "bottom")
+```
+
+## Notes
+
+- Mean income uses aggregate income ÷ number of 65+ households, because medians can't be
+  added up across tracts. Means are pulled up by very high incomes.
+- `pct_lep_65` uses the Census definition of limited English: speaks English less than
+  "very well".
+- Income and language are household/person characteristics averaged over a district.
+  A district pattern does not show what happens to individual people (ecological fallacy).

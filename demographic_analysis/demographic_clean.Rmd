@@ -1,0 +1,299 @@
+---
+title: "demographics"
+output: html_document
+date: "2026-12-01"
+---
+
+```{r}
+library(tidycensus)
+library(tidyverse)
+```
+
+```{r}
+acs_variables = load_variables(
+  year = 2024,
+  dataset = "acs5",
+  cache = TRUE
+)
+
+nyc_counties = c(
+  "New York",
+  "Bronx",
+  "Kings",
+  "Queens",
+  "Richmond"
+)
+```
+
+```{r}
+income_raw = get_acs(
+  geography = "tract",
+  variables = c(
+    median_household_income = "B19013_001"
+  ),
+  state = "NY",
+  county = nyc_counties,
+  year = 2024,
+  survey = "acs5",
+  geometry = FALSE
+)
+
+income_clean = income_raw |>
+  select(
+    GEOID,
+    NAME,
+    estimate,
+    moe
+  ) |>
+  rename(
+    median_household_income = estimate,
+    income_moe = moe
+  ) |>
+  mutate(
+    median_household_income = as.numeric(median_household_income)
+  )
+
+```
+
+```{r}
+poverty_raw = get_acs(
+  geography = "tract",
+  variables = c(
+    total_population = "B17001_001",
+    below_poverty = "B17001_002"
+  ),
+  state = "NY",
+  county = nyc_counties,
+  year = 2024,
+  survey = "acs5",
+  geometry = FALSE
+)
+
+poverty_clean = poverty_raw |>
+  select(GEOID, NAME, variable, estimate, moe) |>
+  pivot_wider(
+    names_from = variable,
+    values_from = c(estimate, moe),
+    names_glue = "{.value}_{variable}"
+  ) |>
+  mutate(
+    poverty_rate = estimate_below_poverty /
+      estimate_total_population,
+    poverty_rate = poverty_rate * 100
+  ) |>
+  select(
+    GEOID,
+    NAME,
+    estimate_total_population,
+    estimate_below_poverty,
+    poverty_rate
+  )
+
+```
+
+```{r}
+insurance_variables = c(
+  total_population = "B27001_001",
+
+  uninsured_male_1 = "B27001_005",
+  uninsured_male_2 = "B27001_008",
+  uninsured_male_3 = "B27001_011",
+  uninsured_male_4 = "B27001_014",
+  uninsured_male_5 = "B27001_017",
+  uninsured_male_6 = "B27001_020",
+  uninsured_male_7 = "B27001_023",
+  uninsured_male_8 = "B27001_026",
+
+  uninsured_female_1 = "B27001_033",
+  uninsured_female_2 = "B27001_036",
+  uninsured_female_3 = "B27001_039",
+  uninsured_female_4 = "B27001_042",
+  uninsured_female_5 = "B27001_045",
+  uninsured_female_6 = "B27001_048",
+  uninsured_female_7 = "B27001_051",
+  uninsured_female_8 = "B27001_057"
+)
+
+insurance_raw = get_acs(
+  geography = "tract",
+  variables = insurance_variables,
+  state = "NY",
+  county = nyc_counties,
+  year = 2024,
+  survey = "acs5",
+  geometry = FALSE
+)
+
+insurance_clean = insurance_raw |>
+  select(GEOID, NAME, variable, estimate, moe) |>
+  pivot_wider(
+    names_from = variable,
+    values_from = c(estimate, moe),
+    names_glue = "{.value}_{variable}"
+  ) |>
+  mutate(
+    uninsured_population = rowSums(
+      across(starts_with("estimate_uninsured_"))
+    ),
+    uninsured_rate = uninsured_population /
+      estimate_total_population * 100
+  ) |>
+  select(
+    GEOID,
+    NAME,
+    estimate_total_population,
+    uninsured_population,
+    uninsured_rate
+  )
+```
+
+```{r}
+education_variables = c(
+  population_25plus = "B15003_001",
+  high_school = "B15003_017",
+  ged = "B15003_018",
+  some_college_1 = "B15003_019",
+  some_college_2 = "B15003_020",
+  associates = "B15003_021",
+  bachelors = "B15003_022",
+  masters = "B15003_023",
+  professional = "B15003_024",
+  doctorate = "B15003_025"
+)
+
+education_raw = get_acs(
+  geography = "tract",
+  variables = education_variables,
+  state = "NY",
+  county = nyc_counties,
+  year = 2024,
+  survey = "acs5",
+  geometry = FALSE
+)
+
+education_clean = education_raw |>
+  select(GEOID, NAME, variable, estimate, moe) |>
+  pivot_wider(
+    names_from = variable,
+    values_from = c(estimate, moe),
+    names_glue = "{.value}_{variable}"
+  ) |>
+  mutate(
+    high_school_or_higher =
+      estimate_high_school +
+      estimate_ged +
+      estimate_some_college_1 +
+      estimate_some_college_2 +
+      estimate_associates +
+      estimate_bachelors +
+      estimate_masters +
+      estimate_professional +
+      estimate_doctorate,
+
+    bachelors_or_higher =
+      estimate_bachelors +
+      estimate_masters +
+      estimate_professional +
+      estimate_doctorate,
+
+    high_school_rate = high_school_or_higher /
+      estimate_population_25plus * 100,
+
+    bachelors_rate = bachelors_or_higher /
+      estimate_population_25plus * 100
+  ) |>
+  select(
+    GEOID,
+    NAME,
+    estimate_population_25plus,
+    high_school_or_higher,
+    bachelors_or_higher,
+    high_school_rate,
+    bachelors_rate
+  )
+```
+
+```{r}
+nyc_acs_clean = income_clean |>
+  full_join(poverty_clean, by = c("GEOID", "NAME")) |>
+  full_join(insurance_clean, by = c("GEOID", "NAME")) |>
+  full_join(education_clean, by = c("GEOID", "NAME"))
+```
+
+```{r}
+insurance_variables = c(
+  total_population = "B27001_001",
+
+  uninsured_male_1 = "B27001_005",
+  uninsured_male_2 = "B27001_008",
+  uninsured_male_3 = "B27001_011",
+  uninsured_male_4 = "B27001_014",
+  uninsured_male_5 = "B27001_017",
+  uninsured_male_6 = "B27001_020",
+  uninsured_male_7 = "B27001_023",
+  uninsured_male_8 = "B27001_026",
+  uninsured_male_9 = "B27001_029",
+
+  uninsured_female_1 = "B27001_033",
+  uninsured_female_2 = "B27001_036",
+  uninsured_female_3 = "B27001_039",
+  uninsured_female_4 = "B27001_042",
+  uninsured_female_5 = "B27001_045",
+  uninsured_female_6 = "B27001_048",
+  uninsured_female_7 = "B27001_051",
+  uninsured_female_8 = "B27001_054",
+  uninsured_female_9 = "B27001_057"
+)
+```
+
+```{r}
+glimpse(nyc_acs_clean)
+
+summary(nyc_acs_clean)
+
+colSums(is.na(nyc_acs_clean))
+```
+Combine the data with population data
+```{r}
+population_by_age_and_sex <- readRDS(
+  here::here("descriptive_gym_analysis",
+             "population_by_age_and_sex.rds")
+)
+
+population_by_age <- readRDS(
+  here::here("descriptive_gym_analysis",
+             "population_by_age.rds")
+)
+```
+
+```{r}
+population_total <- population_by_age |>
+  filter(category == "total") |>
+  select(
+    GEOID,
+    borough,
+    total_population = estimate,
+    population_moe = moe
+  )
+
+population_total <- population_total |>
+  mutate(
+    borough = stringr::str_trim(borough)
+  )
+```
+
+```{r}
+nyc_acs_analysis <- nyc_acs_clean |>
+  select(
+    -estimate_total_population.x,
+    -estimate_total_population.y
+  ) |>
+  left_join(
+    population_total,
+    by = "GEOID"
+  )
+```
+
+```{r}
+saveRDS(nyc_acs_analysis, "nyc_acs_analysis.rds")
+```

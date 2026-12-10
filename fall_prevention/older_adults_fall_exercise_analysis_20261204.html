@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+
+<meta name="author" content="Hongtong Lin" />
+
+
+<title>Senior falling issues and fitness sites: Analtsis</title>
+
+<script src="older_adults_fall_exercise_analysis_20261204_files/header-attrs-2.32/header-attrs.js"></script>
+<script src="older_adults_fall_exercise_analysis_20261204_files/jquery-3.6.0/jquery-3.6.0.min.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link href="older_adults_fall_exercise_analysis_20261204_files/bootstrap-3.3.5/css/bootstrap.min.css" rel="stylesheet" />
+<script src="older_adults_fall_exercise_analysis_20261204_files/bootstrap-3.3.5/js/bootstrap.min.js"></script>
+<script src="older_adults_fall_exercise_analysis_20261204_files/bootstrap-3.3.5/shim/html5shiv.min.js"></script>
+<script src="older_adults_fall_exercise_analysis_20261204_files/bootstrap-3.3.5/shim/respond.min.js"></script>
+<style>h1 {font-size: 34px;}
+       h1.title {font-size: 38px;}
+       h2 {font-size: 30px;}
+       h3 {font-size: 24px;}
+       h4 {font-size: 18px;}
+       h5 {font-size: 16px;}
+       h6 {font-size: 12px;}
+       code {color: inherit; background-color: rgba(0, 0, 0, 0.04);}
+       pre:not([class]) { background-color: white }</style>
+<script src="older_adults_fall_exercise_analysis_20261204_files/jqueryui-1.13.2/jquery-ui.min.js"></script>
+<link href="older_adults_fall_exercise_analysis_20261204_files/tocify-1.9.1/jquery.tocify.css" rel="stylesheet" />
+<script src="older_adults_fall_exercise_analysis_20261204_files/tocify-1.9.1/jquery.tocify.js"></script>
+<script src="older_adults_fall_exercise_analysis_20261204_files/navigation-1.1/tabsets.js"></script>
+<link href="older_adults_fall_exercise_analysis_20261204_files/highlightjs-9.12.0/default.css" rel="stylesheet" />
+<script src="older_adults_fall_exercise_analysis_20261204_files/highlightjs-9.12.0/highlight.js"></script>
+<script src="older_adults_fall_exercise_analysis_20261204_files/kePrint-0.0.1/kePrint.js"></script>
+<link href="older_adults_fall_exercise_analysis_20261204_files/lightable-0.0.1/lightable.css" rel="stylesheet" />
+
+<style type="text/css">
+  code{white-space: pre-wrap;}
+  span.smallcaps{font-variant: small-caps;}
+  span.underline{text-decoration: underline;}
+  div.column{display: inline-block; vertical-align: top; width: 50%;}
+  div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+  ul.task-list{list-style: none;}
+    </style>
+
+<style type="text/css">code{white-space: pre;}</style>
+<script type="text/javascript">
+if (window.hljs) {
+  hljs.configure({languages: []});
+  hljs.initHighlightingOnLoad();
+  if (document.readyState && document.readyState === "complete") {
+    window.setTimeout(function() { hljs.initHighlighting(); }, 0);
+  }
+}
+</script>
+
+
+
+
+
+
+
+
+
+<style type = "text/css">
+.main-container {
+  max-width: 940px;
+  margin-left: auto;
+  margin-right: auto;
+}
+img {
+  max-width:100%;
+}
+.tabbed-pane {
+  padding-top: 12px;
+}
+.html-widget {
+  margin-bottom: 20px;
+}
+button.code-folding-btn:focus {
+  outline: none;
+}
+summary {
+  display: list-item;
+}
+details > summary > p:only-child {
+  display: inline;
+}
+pre code {
+  padding: 0;
+}
+</style>
+
+
+
+<!-- tabsets -->
+
+<style type="text/css">
+.tabset-dropdown > .nav-tabs {
+  display: inline-table;
+  max-height: 500px;
+  min-height: 44px;
+  overflow-y: auto;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}
+
+.tabset-dropdown > .nav-tabs > li.active:before, .tabset-dropdown > .nav-tabs.nav-tabs-open:before {
+  content: "\e259";
+  font-family: 'Glyphicons Halflings';
+  display: inline-block;
+  padding: 10px;
+  border-right: 1px solid #ddd;
+}
+
+.tabset-dropdown > .nav-tabs.nav-tabs-open > li.active:before {
+  content: "\e258";
+  font-family: 'Glyphicons Halflings';
+  border: none;
+}
+
+.tabset-dropdown > .nav-tabs > li.active {
+  display: block;
+}
+
+.tabset-dropdown > .nav-tabs > li > a,
+.tabset-dropdown > .nav-tabs > li > a:focus,
+.tabset-dropdown > .nav-tabs > li > a:hover {
+  border: none;
+  display: inline-block;
+  border-radius: 4px;
+  background-color: transparent;
+}
+
+.tabset-dropdown > .nav-tabs.nav-tabs-open > li {
+  display: block;
+  float: none;
+}
+
+.tabset-dropdown > .nav-tabs > li {
+  display: none;
+}
+</style>
+
+<!-- code folding -->
+
+
+
+<style type="text/css">
+
+#TOC {
+  margin: 25px 0px 20px 0px;
+}
+@media (max-width: 768px) {
+#TOC {
+  position: relative;
+  width: 100%;
+}
+}
+
+@media print {
+.toc-content {
+  /* see https://github.com/w3c/csswg-drafts/issues/4434 */
+  float: right;
+}
+}
+
+.toc-content {
+  padding-left: 30px;
+  padding-right: 40px;
+}
+
+div.main-container {
+  max-width: 1200px;
+}
+
+div.tocify {
+  width: 20%;
+  max-width: 260px;
+  max-height: 85%;
+}
+
+@media (min-width: 768px) and (max-width: 991px) {
+  div.tocify {
+    width: 25%;
+  }
+}
+
+@media (max-width: 767px) {
+  div.tocify {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+.tocify ul, .tocify li {
+  line-height: 20px;
+}
+
+.tocify-subheader .tocify-item {
+  font-size: 0.90em;
+}
+
+.tocify .list-group-item {
+  border-radius: 0px;
+}
+
+
+</style>
+
+
+
+</head>
+
+<body>
+
+
+<div class="container-fluid main-container">
+
+
+<!-- setup 3col/9col grid for toc_float and main content  -->
+<div class="row">
+<div class="col-xs-12 col-sm-4 col-md-3">
+<div id="TOC" class="tocify">
+</div>
+</div>
+
+<div class="toc-content col-xs-12 col-sm-8 col-md-9">
+
+
+
+
+<div id="header">
+
+
+
+<h1 class="title toc-ignore">Senior falling issues and fitness sites:
+Analtsis</h1>
+<h4 class="author">Hongtong Lin</h4>
+
+</div>
+
+
+<div id="mapping" class="section level2">
+<h2>1. Mapping</h2>
+<div id="get-the-data-ready-i-need-the-shape-data"
+class="section level3">
+<h3>get the data ready: i need the shape data</h3>
+<pre class="r"><code>cd_master &lt;- read_csv(
+  here(&quot;data_import&quot;, &quot;fall_prevention&quot;, &quot;processed&quot;,
+       &quot;nyc_fall_fitness_acs_master_20261204.csv&quot;)
+) |&gt; 
+  mutate(
+    n_sites_total = n_commercial_gym + n_ymca_jcc + n_rec_center + n_older_adult_center + n_norc,
+    sites_per_10k = (n_sites_total / pop65) * 10000
+  )</code></pre>
+<pre><code>## Rows: 59 Columns: 42
+## ── Column specification ────────────────────────────────────────────────────────
+## Delimiter: &quot;,&quot;
+## chr  (3): cd_label, cd_name, borough
+## dbl (39): boro_cd, falls_n, pop65_yrs, falls_rate, pop65, n_older_adult_cent...
+## 
+## ℹ Use `spec()` to retrieve the full column specification for this data.
+## ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.</code></pre>
+<pre class="r"><code># --- get all the geo data from cd boundaries --- #
+cd_base &lt;- st_read(here(&quot;data_import&quot;, &quot;fall_prevention&quot;,
+                        &quot;Community_Districts_20261201.geojson&quot;), quiet = TRUE) |&gt;
+  mutate(boro_cd = as.numeric(boro_cd)) |&gt;
+  inner_join(cd_master, by = &quot;boro_cd&quot;)
+
+# --- transform into map data --- #
+cd_map_ll &lt;- cd_base |&gt; 
+  st_simplify(dTolerance = 50, preserveTopology = TRUE) |&gt;
+  st_transform(4326) # 4326 for leaflet data</code></pre>
+</div>
+<div id="leaflet-mapping-for-fall-rate" class="section level3">
+<h3>leaflet mapping for fall rate</h3>
+<pre class="r"><code># --- get a red-ish color palette for color blind friendly reasons --- #
+fall_breaks &lt;- cd_map_ll |&gt; pull(falls_rate) |&gt; pretty() |&gt; rev()
+
+# number in, color out
+pal_falls &lt;- colorNumeric(palette = &quot;YlOrRd&quot;, domain = range(fall_breaks))
+
+# --- mapping for fall rate --- #
+leaflet_falls &lt;- cd_map_ll |&gt;
+  leaflet() |&gt;
+  addProviderTiles(providers$Esri.WorldGrayCanvas) |&gt;   # WorldGrayCanvas doesn&#39;t require API key
+  addPolygons(
+    fillColor   = ~pal_falls(falls_rate),
+    fillOpacity = 0.7,
+    color       = &quot;white&quot;,   # district border color
+    weight      = 1,         # border line thickness
+    highlightOptions = highlightOptions(weight = 3, color = &quot;black&quot;,
+                                        bringToFront = TRUE),
+    label = ~cd_label,       # shows on hover
+    
+    # all texts/labels shown once clicked
+    popup = ~paste0(         
+      &quot;&lt;b&gt;&quot;, cd_label, &quot;&lt;/b&gt;&lt;br&gt;&quot;,
+      &quot;Fall hospitalizations (65+): &quot;, format(round(falls_rate), big.mark = &quot;,&quot;), &quot; per 100k&lt;br&gt;&quot;
+    )
+  ) |&gt;
+  addLegend(colors = pal_falls(fall_breaks), 
+            labels   = format(fall_breaks, big.mark = &quot;,&quot;),
+            values = ~falls_rate,
+            title = &quot;Falls per 100k&lt;br&gt;(65+, 2019–23)&quot;,
+            position = &quot;bottomright&quot;)</code></pre>
+</div>
+<div id="leaflet-mapping-for-exercise-sites" class="section level3">
+<h3>leaflet mapping for exercise sites</h3>
+<pre class="r"><code># --- get a blue-ish color palette for color blind friendly reasons --- #
+sites_break &lt;- cd_map_ll |&gt; pull(sites_per_10k) |&gt; 
+  quantile(probs = seq(0, 1, 0.2)) |&gt; # a list of cut points
+  unique()
+
+# --- define a function: number in, color out --- #
+pal_sites &lt;- colorBin(palette = RColorBrewer::brewer.pal(9, &quot;Blues&quot;)[3:9], # drop the lightest colors 
+                      domain  = cd_map_ll |&gt; pull(sites_per_10k),
+                      bins    = sites_break)
+
+# --- create bin labels for legend --- #
+bin_lo   &lt;- head(sites_break, -1)
+bin_hi   &lt;- tail(sites_break, -1)
+bin_lab  &lt;- paste0(round(bin_lo, 1), &quot; – &quot;, round(bin_hi, 1)) # manually create the lag effect
+bin_mid  &lt;- (bin_lo+bin_hi) / 2
+
+
+# --- mapping for site rate --- #
+leaflet_sites &lt;- cd_map_ll |&gt;
+  leaflet() |&gt;
+  addProviderTiles(providers$Esri.WorldGrayCanvas) |&gt;   # WorldGrayCanvas doesn&#39;t require API key
+  addPolygons(
+    fillColor   = ~pal_sites(sites_per_10k),
+    fillOpacity = 0.7,
+    color       = &quot;white&quot;,   # district border color
+    weight      = 1,         # border line thickness
+    highlightOptions = highlightOptions(weight = 3, color = &quot;black&quot;,
+                                        bringToFront = TRUE),
+    label = ~cd_label,       # shows on hover
+    
+    # all texts/labels shown once clicked
+    popup =  ~paste0(
+      &quot;&lt;b&gt;&quot;, cd_label, &quot;&lt;/b&gt;&lt;br&gt;&quot;,
+      &quot;Fitness sites per 10k seniors: &quot;, round(sites_per_10k, 1), &quot;&lt;br&gt;&lt;hr&gt;&quot;,
+      &quot;Commercial gyms: &quot;, n_commercial_gym, &quot;&lt;br&gt;&quot;,
+      &quot;YMCA/JCC: &quot;, n_ymca_jcc, &quot;&lt;br&gt;&quot;,
+      &quot;NYC Parks Rec Centers: &quot;, n_rec_center, &quot;&lt;br&gt;&quot;,
+      &quot;Older Adult Centers: &quot;, n_older_adult_center, &quot;&lt;br&gt;&quot;,
+      &quot;Retirement Community Programs (NORC): &quot;, n_norc
+    )
+  ) |&gt;
+  addLegend(colors   = rev(pal_sites(bin_mid)),
+            labels   = rev(bin_lab),
+            title    = &quot;Exercise sites&lt;br&gt;per 10k seniors&lt;br&gt;(quintiles)&quot;,
+            position = &quot;bottomright&quot;
+            )</code></pre>
+</div>
+<div id="merged-leaflet" class="section level3">
+<h3>merged leaflet</h3>
+<pre class="r"><code>synced_plotly &lt;- sync(leaflet_falls, leaflet_sites)</code></pre>
+</div>
+</div>
+<div id="modeling" class="section level2">
+<h2>Modeling</h2>
+<div id="modifying-the-dataframe" class="section level3">
+<h3>Modifying the dataframe</h3>
+<pre class="r"><code>cd_mod &lt;- cd_master |&gt; 
+  mutate(
+  total_per_10k = n_sites_total / pop65 * 10000
+)
+
+cd_mod |&gt; 
+  select(
+    falls_n, pop65_yrs, total_per_10k, pct_poverty_65,
+    pct_alone_65, pct_walk_diff_65
+  ) |&gt; 
+  summary() |&gt; 
+  anyNA()</code></pre>
+<pre><code>## [1] FALSE</code></pre>
+<p>No NA found in the selected columns. Ok to proceed to modeling.</p>
+</div>
+<div id="raw-poisson-without-adjustment" class="section level3">
+<h3>Raw Poisson without adjustment</h3>
+<pre class="r"><code># --- offset function turns counts into counts/person-year, a rate --- #
+mod1_pois &lt;- glm(falls_n ~ total_per_10k + offset(log(pop65_yrs)), family = poisson, data = cd_mod)
+
+# --- converts from log scale into incidence rate ratios --- #
+broom::tidy(mod1_pois, exponentiate = TRUE, conf.int = TRUE)</code></pre>
+<pre><code>## # A tibble: 2 × 7
+##   term          estimate std.error statistic      p.value conf.low conf.high
+##   &lt;chr&gt;            &lt;dbl&gt;     &lt;dbl&gt;     &lt;dbl&gt;        &lt;dbl&gt;    &lt;dbl&gt;     &lt;dbl&gt;
+## 1 (Intercept)     0.0132  0.00462    -936.   0              0.0131    0.0133
+## 2 total_per_10k   1.00    0.000405      5.41 0.0000000630   1.00      1.00</code></pre>
+<pre class="r"><code># --- check overdispersion to see if Poisson is a good fit or not --- #
+sum(residuals(mod1_pois, type = &quot;pearson&quot;)^2) / df.residual(mod1_pois)</code></pre>
+<pre><code>## [1] 134.5336</code></pre>
+<p>Disperson = 135, way larger than 1; switch to negative binomial
+model.</p>
+</div>
+<div id="negative-binomial-modeling-before-adjustment"
+class="section level3">
+<h3>Negative Binomial modeling before adjustment</h3>
+<pre class="r"><code>options(pillar.sigfig = 5)
+
+mod1_nb &lt;- MASS::glm.nb(falls_n ~ total_per_10k + offset(log(pop65_yrs)), data = cd_mod)
+
+broom::tidy(mod1_nb, exponentiate = TRUE, conf.int = TRUE)</code></pre>
+<pre><code>## # A tibble: 2 × 7
+##   term          estimate std.error statistic p.value conf.low conf.high
+##   &lt;chr&gt;            &lt;dbl&gt;     &lt;dbl&gt;     &lt;dbl&gt;   &lt;dbl&gt;    &lt;dbl&gt;     &lt;dbl&gt;
+## 1 (Intercept)   0.013564 0.048098  -89.408   0       0.012345  0.014919
+## 2 total_per_10k 1.0005   0.0034039   0.15042 0.88044 0.99401   1.0075</code></pre>
+<pre class="r"><code>sum(residuals(mod1_nb, type = &quot;pearson&quot;)^2) / df.residual(mod1_nb)</code></pre>
+<pre><code>## [1] 1.078581</code></pre>
+<pre class="r"><code>mod1_nb$theta</code></pre>
+<pre><code>## [1] 13.72942</code></pre>
+<pre class="r"><code># --- Akaike information criterion to check which model fits better --- #
+AIC(mod1_pois, mod1_nb)</code></pre>
+<pre><code>##           df       AIC
+## mod1_pois  2 7865.0337
+## mod1_nb    3  873.8878</code></pre>
+<pre class="r"><code>mod1_nb |&gt; broom::tidy()</code></pre>
+<pre><code>## # A tibble: 2 × 5
+##   term             estimate std.error statistic p.value
+##   &lt;chr&gt;               &lt;dbl&gt;     &lt;dbl&gt;     &lt;dbl&gt;   &lt;dbl&gt;
+## 1 (Intercept)   -4.3003     0.048098  -89.408   0      
+## 2 total_per_10k  0.00051200 0.0034039   0.15042 0.88044</code></pre>
+<p>Poisson models showed substantial overdispersion (Pearson χ²/df =
+134.5), so negative binomial regression was used (χ²/df = 1.08). AIC of
+NB model is also lowers, so NB is a better model than Poisson.</p>
+</div>
+<div id="nb-modeling-with-adjustments" class="section level3">
+<h3>NB modeling with adjustments</h3>
+<pre class="r"><code>mod2_nb &lt;- MASS::glm.nb(falls_n ~ total_per_10k + pct_poverty_65 + pct_alone_65 + offset(log(pop65_yrs)), data = cd_mod)
+
+mod2_nb |&gt; broom::tidy(exponentiate = TRUE, conf.int = TRUE)</code></pre>
+<pre><code>## # A tibble: 4 × 7
+##   term           estimate std.error statistic     p.value  conf.low conf.high
+##   &lt;chr&gt;             &lt;dbl&gt;     &lt;dbl&gt;     &lt;dbl&gt;       &lt;dbl&gt;     &lt;dbl&gt;     &lt;dbl&gt;
+## 1 (Intercept)    0.011828 0.12396   -35.797   1.2243e-280 0.0093036  0.015088
+## 2 total_per_10k  0.99932  0.0035654  -0.19013 8.4920e-  1 0.99268    1.0065  
+## 3 pct_poverty_65 0.99795  0.0042975  -0.47834 6.3241e-  1 0.98961    1.0063  
+## 4 pct_alone_65   1.0059   0.0042190   1.4003  1.6142e-  1 0.99767    1.0144</code></pre>
+<pre class="r"><code>mod3_nb &lt;- MASS::glm.nb(falls_n ~ total_per_10k + pct_poverty_65 + pct_alone_65 + pct_walk_diff_65 + offset(log(pop65_yrs)), data = cd_mod)
+
+mod3_nb |&gt; broom::tidy(exponentiate = TRUE, conf.int = TRUE)</code></pre>
+<pre><code>## # A tibble: 5 × 7
+##   term             estimate std.error  statistic     p.value  conf.low conf.high
+##   &lt;chr&gt;               &lt;dbl&gt;     &lt;dbl&gt;      &lt;dbl&gt;       &lt;dbl&gt;     &lt;dbl&gt;     &lt;dbl&gt;
+## 1 (Intercept)      0.010918 0.18451   -24.483    2.2338e-132 0.0075702  0.015735
+## 2 total_per_10k    0.99987  0.0036662  -0.036456 9.7092e-  1 0.99297    1.0072  
+## 3 pct_poverty_65   0.99343  0.0089047  -0.73999  4.5931e-  1 0.97620    1.0112  
+## 4 pct_alone_65     1.0061   0.0042141   1.4447   1.4854e-  1 0.99785    1.0146  
+## 5 pct_walk_diff_65 1.0059   0.010247    0.57563  5.6487e-  1 0.98575    1.0265</code></pre>
+</div>
+<div id="check-collinearity-how-much-predictors-move-together"
+class="section level3">
+<h3>check collinearity: how much predictors move together</h3>
+<pre class="r"><code>cd_mod |&gt;
+  select(total_per_10k, pct_poverty_65, pct_alone_65, pct_walk_diff_65) |&gt;
+  cor() |&gt;
+  round(2) |&gt;
+  as_tibble(rownames = &quot;variable&quot;) |&gt; 
+  mutate(across(-variable, \(x) cell_spec(
+    x,
+    # red + bold when |r| &gt; 0.5, except the diagonal (a variable with itself = 1)
+    color = if_else(abs(x) &gt; 0.8 &amp; x != 1, &quot;red&quot;, &quot;black&quot;),
+    bold  = abs(x) &gt; 0.8 &amp; x != 1
+  ))) |&gt;
+  kable(format = &quot;html&quot;, escape = FALSE) |&gt;  # escape = FALSE so the color code works
+  kable_styling(full_width = FALSE)</code></pre>
+<table class="table" style="width: auto !important; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+variable
+</th>
+<th style="text-align:left;">
+total_per_10k
+</th>
+<th style="text-align:left;">
+pct_poverty_65
+</th>
+<th style="text-align:left;">
+pct_alone_65
+</th>
+<th style="text-align:left;">
+pct_walk_diff_65
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+total_per_10k
+</td>
+<td style="text-align:left;">
+<span style="color: black !important;">1</span>
+</td>
+<td style="text-align:left;">
+<span style="color: black !important;">-0.15</span>
+</td>
+<td style="text-align:left;">
+<span style="color: black !important;">0.2</span>
+</td>
+<td style="text-align:left;">
+<span style="color: black !important;">-0.26</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+pct_poverty_65
+</td>
+<td style="text-align:left;">
+<span style="color: black !important;">-0.15</span>
+</td>
+<td style="text-align:left;">
+<span style="color: black !important;">1</span>
+</td>
+<td style="text-align:left;">
+<span style="color: black !important;">0.46</span>
+</td>
+<td style="text-align:left;">
+<span style="font-weight: bold;    color: red !important;">0.9</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+pct_alone_65
+</td>
+<td style="text-align:left;">
+<span style="color: black !important;">0.2</span>
+</td>
+<td style="text-align:left;">
+<span style="color: black !important;">0.46</span>
+</td>
+<td style="text-align:left;">
+<span style="color: black !important;">1</span>
+</td>
+<td style="text-align:left;">
+<span style="color: black !important;">0.36</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+pct_walk_diff_65
+</td>
+<td style="text-align:left;">
+<span style="color: black !important;">-0.26</span>
+</td>
+<td style="text-align:left;">
+<span style="font-weight: bold;    color: red !important;">0.9</span>
+</td>
+<td style="text-align:left;">
+<span style="color: black !important;">0.36</span>
+</td>
+<td style="text-align:left;">
+<span style="color: black !important;">1</span>
+</td>
+</tr>
+</tbody>
+</table>
+<pre class="r"><code># --- check VIF: how much is each coefficient&#39;s variance inflated because of the other predictors? --- #
+car::vif(mod3_nb) |&gt; 
+  round(2) |&gt;
+  as_tibble(rownames = &quot;variable&quot;) |&gt; 
+  mutate(
+    across(-variable, \(x) cell_spec(
+    x,
+    # red + bold when |r| &gt; 0.5, except the diagonal (a variable with itself = 1)
+    color = if_else(abs(x) &gt; 5 &amp; x != 1, &quot;red&quot;, &quot;black&quot;),
+    bold  = abs(x) &gt; 5 &amp; x != 1
+  ))) |&gt;
+  rename(&quot;VIF&quot; = &quot;value&quot;) |&gt; 
+  kable(format = &quot;html&quot;, escape = FALSE) |&gt;  # escape = FALSE so the color code works
+  kable_styling(full_width = FALSE)</code></pre>
+<table class="table" style="width: auto !important; margin-left: auto; margin-right: auto;">
+<thead>
+<tr>
+<th style="text-align:left;">
+variable
+</th>
+<th style="text-align:left;">
+VIF
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+total_per_10k
+</td>
+<td style="text-align:left;">
+<span style="color: black !important;">1.2</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+pct_poverty_65
+</td>
+<td style="text-align:left;">
+<span style="font-weight: bold;    color: red !important;">5.91</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+pct_alone_65
+</td>
+<td style="text-align:left;">
+<span style="color: black !important;">1.4</span>
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+pct_walk_diff_65
+</td>
+<td style="text-align:left;">
+<span style="font-weight: bold;    color: red !important;">5.67</span>
+</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Poverty and walking difficulty were highly correlated (r = 0.90), so
+their separate effects in Model 3 could not be distinguished.</li>
+<li>VIF &gt; 5 for pct_poverty_65 and pct_walk_diff shows that the
+separate effects of the latter two in Model 3 should not be
+interpreted.</li>
+</ul>
+</div>
+</div>
+<div id="quadrant-plot" class="section level2">
+<h2>Quadrant plot</h2>
+<pre class="r"><code># --- use median as a benchmark bc medians are robust to skew and they split the city into halves --- #
+med_access &lt;- cd_mod |&gt; 
+  pull(total_per_10k) |&gt; median()
+  
+med_falls  &lt;- cd_mod |&gt; 
+  pull(falls_rate) |&gt; median()
+
+# --- split the data frame into 4 areas/sections --- #
+quad_df &lt;- cd_mod |&gt;
+  mutate(
+    quadrant = case_when(
+      falls_rate &gt;= med_falls &amp; total_per_10k &lt;  med_access ~ &quot;High falls, low access&quot;,
+      falls_rate &gt;= med_falls &amp; total_per_10k &gt;= med_access ~ &quot;High falls, high access&quot;,
+      falls_rate &lt;  med_falls &amp; total_per_10k &lt;  med_access ~ &quot;Low falls, low access&quot;,
+      TRUE                                                  ~ &quot;Low falls, high access&quot;
+    ),
+    # text shown when you hover over a point (&lt;br&gt; = line break in plotly)
+    hover = str_c(cd_label,
+                  &quot;&lt;br&gt;Falls per 100k: &quot;, round(falls_rate, 2),
+                  &quot;&lt;br&gt;Exercise Places per 10k seniors: &quot;, round(total_per_10k, 2))
+  )
+
+quad_plot &lt;- quad_df |&gt;
+  ggplot(aes(x = total_per_10k, y = falls_rate, color = quadrant, text = hover)) +
+  geom_point(size = 2) +
+  geom_vline(xintercept = med_access, linetype = &quot;dashed&quot;, color = &quot;grey50&quot;) +
+  geom_hline(yintercept = med_falls,  linetype = &quot;dashed&quot;, color = &quot;grey50&quot;) +
+  
+  # log scale to distribute the points more evenly
+  scale_x_log10() +
+  
+  # only the priority quadrant gets a strong color
+  scale_color_manual(values = c(&quot;High falls, low access&quot;  = &quot;#bb002f&quot;,
+                                &quot;High falls, high access&quot; = &quot;grey60&quot;,
+                                &quot;Low falls, low access&quot;   = &quot;grey75&quot;,
+                                &quot;Low falls, high access&quot;  = &quot;grey85&quot;)) +
+  labs(x = &quot;Exercise places per 10,000 adults 65+ (log scale)&quot;,
+       y = &quot;Fall hospitalizations per 100,000 (65+, 2019–2023)&quot;,
+       color = NULL) +
+  theme_minimal()
+
+quad_plotly &lt;- plotly::ggplotly(quad_plot, tooltip = &quot;text&quot;)</code></pre>
+</div>
+<div id="whats-in-the-plot" class="section level2">
+<h2>What’s in the plot?</h2>
+<pre class="r"><code>quad_df |&gt;
+  filter(quadrant == &quot;High falls, low access&quot;) |&gt;
+  arrange(desc(falls_rate)) |&gt;
+  select(cd_label, falls_rate, total_per_10k)</code></pre>
+<pre><code>## # A tibble: 12 × 3
+##    cd_label                                     falls_rate total_per_10k
+##    &lt;chr&gt;                                             &lt;dbl&gt;         &lt;dbl&gt;
+##  1 Morris Park and Bronxdale (CD11), Bronx          2077.7        3.9351
+##  2 Throgs Neck and Co-op City (CD10), Bronx         1917.4        4.5545
+##  3 Parkchester and Soundview (CD9), Bronx           1867.2        4.3553
+##  4 Kingsbridge Heights and Bedford (CD7), Bronx     1706.8        3.7403
+##  5 Belmont and East Tremont (CD6), Bronx            1679.9        3.2683
+##  6 Williamsbridge and Baychester (CD12), Bronx      1598.5        2.9509
+##  7 Rockaway and Broad Channel (CD14), Queens        1494.6        5.3839
+##  8 Riverdale and Fieldston (CD8), Bronx             1494.3        2.5327
+##  9 Upper East Side (CD8), Manhattan                 1487.2        4.9132
+## 10 Kew Gardens and Woodhaven (CD9), Queens          1439.5        4.4192
+## 11 Coney Island (CD13), Brooklyn                    1433.6        4.5724
+## 12 Sheepshead Bay (CD15), Brooklyn                  1314.3        4.1874</code></pre>
+<p>Bronx has the higher falls with lower access to exercise places.</p>
+<pre class="r"><code>quad_df |&gt;
+  filter(quadrant == &quot;Low falls, low access&quot;) |&gt;
+  select(borough, falls_rate, total_per_10k, falls_n, pop65_yrs, cd_label) |&gt; 
+  group_by(borough) |&gt; 
+  summarise(
+  count             = n(),                        
+  pooled_falls_rate = sum(falls_n) / sum(pop65_yrs) * 100000,   # all seniors in the group
+  mean_site_per_10k = mean(total_per_10k)
+) |&gt; 
+  arrange(desc(count)) |&gt; 
+  knitr::kable()</code></pre>
+<table>
+<thead>
+<tr class="header">
+<th align="left">borough</th>
+<th align="right">count</th>
+<th align="right">pooled_falls_rate</th>
+<th align="right">mean_site_per_10k</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">Queens</td>
+<td align="right">8</td>
+<td align="right">1024.788</td>
+<td align="right">3.719861</td>
+</tr>
+<tr class="even">
+<td align="left">Brooklyn</td>
+<td align="right">6</td>
+<td align="right">1051.396</td>
+<td align="right">3.234385</td>
+</tr>
+<tr class="odd">
+<td align="left">Bronx</td>
+<td align="right">2</td>
+<td align="right">1162.043</td>
+<td align="right">4.848844</td>
+</tr>
+<tr class="even">
+<td align="left">Manhattan</td>
+<td align="right">1</td>
+<td align="right">1259.419</td>
+<td align="right">4.553685</td>
+</tr>
+</tbody>
+</table>
+<p>Of the 17 districts with below-median fall rates despite below-median
+access, 14 were in Queens and Brooklyn (8 of Queens’ 14 districts); none
+were in Staten Island.</p>
+</div>
+
+
+
+</div>
+</div>
+
+</div>
+
+<script>
+
+// add bootstrap table styles to pandoc tables
+function bootstrapStylePandocTables() {
+  $('tr.odd').parent('tbody').parent('table').addClass('table table-condensed');
+}
+$(document).ready(function () {
+  bootstrapStylePandocTables();
+});
+
+
+</script>
+
+<!-- tabsets -->
+
+<script>
+$(document).ready(function () {
+  window.buildTabsets("TOC");
+});
+
+$(document).ready(function () {
+  $('.tabset-dropdown > .nav-tabs > li').click(function () {
+    $(this).parent().toggleClass('nav-tabs-open');
+  });
+});
+</script>
+
+<!-- code folding -->
+
+<script>
+$(document).ready(function ()  {
+
+    // temporarily add toc-ignore selector to headers for the consistency with Pandoc
+    $('.unlisted.unnumbered').addClass('toc-ignore')
+
+    // move toc-ignore selectors from section div to header
+    $('div.section.toc-ignore')
+        .removeClass('toc-ignore')
+        .children('h1,h2,h3,h4,h5').addClass('toc-ignore');
+
+    // establish options
+    var options = {
+      selectors: "h1,h2,h3",
+      theme: "bootstrap3",
+      context: '.toc-content',
+      hashGenerator: function (text) {
+        return text.replace(/[.\\/?&!#<>]/g, '').replace(/\s/g, '_');
+      },
+      ignoreSelector: ".toc-ignore",
+      scrollTo: 0
+    };
+    options.showAndHide = true;
+    options.smoothScroll = true;
+
+    // tocify
+    var toc = $("#TOC").tocify(options).data("toc-tocify");
+});
+</script>
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
