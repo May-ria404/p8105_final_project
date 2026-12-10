@@ -1,0 +1,45 @@
+# Diabetes and fitness access
+
+## Motivation and questions
+
+We examined whether commercial gym access varies across New York City census tracts with different estimated adult diabetes prevalence, and whether NYC Parks recreation centers offer closer options in tracts with limited commercial gym access.
+
+## Data and methods
+
+We joined tract-level estimates of adult diagnosed diabetes prevalence from [CDC PLACES, 2025 release](https://data.cdc.gov/d/yjkw-uj5s) to the project's Census tract boundaries using 11-digit GEOIDs. The analysis covered the 2,231 NYC tracts with a matched prevalence estimate. We used the team's OpenStreetMap classification of commercial gyms, retaining records tagged `fitness_centre` and screening out YMCA and Jewish Community Center records by OSM ID and name. Public facilities came from the team's cleaned [NYC Parks recreation center inventory](https://github.com/anna-yl6377/p8105_final_project/blob/main/data_import/fall_prevention/processed/rec_centers_sites.csv), which contained 37 sites.
+
+We counted commercial gym locations within tract boundaries and calculated gyms per 10,000 adult residents. For distance measures, we initially considered a point placed inside each tract polygon. We switched to the [2020 Census mean centers of population](https://www.census.gov/geographies/reference-files/2020/geo/2020-centers-population.html) to reflect where residents were concentrated within each tract. Using the same population center for both scenarios, we calculated straight-line distance to the nearest commercial gym and to the nearest facility when NYC Parks recreation centers were added. Distances were calculated in a projected coordinate system and reported in kilometers.
+
+## Prevalence and facility access
+
+```{r diabetes-prevalence-figure, echo=FALSE, out.width='80%', fig.cap='Estimated adult diabetes prevalence by NYC census tract. Gray tracts had no matched CDC PLACES estimate.'}
+knitr::include_graphics("diabetes/diabetes_prevalence_map.png")
+```
+
+We ranked tracts by estimated diabetes prevalence and split them into four groups of approximately equal size. In the lowest prevalence quartile, 40.1% of tracts had a commercial gym within their boundaries, compared with 5.7% in the highest quartile. The median straight-line distance to the nearest commercial gym was 0.27 km in the lowest quartile and 0.89 km in the highest.
+
+```{r diabetes-quartile-figure, echo=FALSE, out.width='100%', fig.cap='Commercial gym presence and the percentage of tracts with a closer option after adding NYC Parks recreation centers, by diabetes prevalence quartile.'}
+knitr::include_graphics("diabetes/fitness_access_by_diabetes_quartile.png")
+```
+
+Adding NYC Parks recreation centers shortened the nearest facility distance in 268 of 2,231 tracts (12.0%). This occurred in 22.1% of tracts in the highest prevalence quartile and 4.8% in the lowest. Across all tracts, the median nearest facility distance changed from 0.66 km to 0.61 km. Among the 268 tracts with a closer option, the median reduction was 0.33 km.
+
+## Exploratory regression
+
+```{r diabetes-gym-regression, echo=FALSE}
+# Estimate the tract-level association and check sensitivity to one influential tract.
+diabetes_report_data <- readRDS("data_import/diabetes/tract_fitness_access.rds")
+diabetes_report_fit <- lm(diabetes_prev ~ gyms_per_10k_adults, data = diabetes_report_data)
+diabetes_report_influential <- which.max(cooks.distance(diabetes_report_fit))
+diabetes_report_check <- lm(
+  diabetes_prev ~ gyms_per_10k_adults,
+  data = diabetes_report_data[-diabetes_report_influential, ]
+)
+```
+
+In an unadjusted linear regression, one additional commercial gym per 10,000 adults was associated with a `r sprintf('%.2f', -coef(diabetes_report_fit)[['gyms_per_10k_adults']])` percentage point lower estimated diabetes prevalence across tracts. The full sample was used for the main estimate. A sensitivity check omitting the most influential tract gave a `r sprintf('%.2f', -coef(diabetes_report_check)[['gyms_per_10k_adults']])` percentage point lower estimate, indicating that the direction held but the magnitude was sensitive to that observation.
+
+## Discussion and limitations
+
+Commercial gym coverage was lower in tracts with higher estimated diabetes prevalence, and NYC Parks recreation centers provided a closer option for a larger share of tracts in the highest prevalence quartile. These comparisons describe geographic access at the tract level. The OpenStreetMap inventory may miss facilities, and distances from population centers do not capture individual travel routes, facility hours, cost, or actual use. The cross-sectional regression describes an association between tract characteristics and cannot establish an effect on residents' diabetes risk.
+
