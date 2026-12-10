@@ -9,7 +9,20 @@ output:
 
 ## Welcome
 
-This project explore xxx
+New York City has almost 900 gyms—but just because one shows up on the map doesn't mean it fits your life. Where it is, what it costs, when it's open, and who it's actually designed for all make a difference in whether people can stick with staying active. And those things look different from one neighborhood to the next.  
+
+
+This project looks *beyond the gym* to ask a bigger question: How well do fitness resources actually line up with the people and health needs of each community? We start with a [citywide overview](gym.html) of where facilities and gym chains are located, then follow three stories:
+
+- **[CUIMC Student Gym Guide](cumc_guide.html):** which gyms fit a student's commute, schedule, and budget from 50 Haven  
+
+- **[Staying Steady at 65+](falls.html):** whether neighborhoods with more fall hospitalizations among older adults have fewer places to build strength and balance  
+
+- **[Diabetes & Gym Access](diabetes.html):** how access to gyms and recreation centers compares across communities with different diabetes rates  
+
+
+Explore each story from the **Deep Dives** menu, or read the full [Report](report.html) for our methods and findings.  
+<br>
 
 ## Explore the Project
 
@@ -27,4 +40,12 @@ This project explore xxx
 
 
 ## The Team
+[Hongtong Lin](https://github.com/hongtonglin)  
 
+Shiyu Kang  
+
+Xieyu Liu  
+
+Luyao Mao  
+
+Yixuan Li

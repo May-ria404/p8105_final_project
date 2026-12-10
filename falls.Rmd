@@ -21,10 +21,11 @@ library(kableExtra)
 ```
 
 ```{css, echo=FALSE}
-p.caption, .caption 
+p.caption, .caption{ 
   color: #6c757d;
   font-size: 0.9em;
   font-style: italic;
+}
   
 /* Highlighted (current) section in the floating TOC */
 .tocify .list-group-item.active,
