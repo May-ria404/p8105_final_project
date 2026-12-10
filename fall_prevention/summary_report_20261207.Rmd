@@ -28,7 +28,7 @@ p.caption, .caption {
 }
 ```
 
-# Steady at 65+  
+# Staying Steday at 65+  
 
 ## Motivation
 
@@ -154,8 +154,10 @@ broom::tidy(mod1_nb, exponentiate = TRUE, conf.int = TRUE) |>
   knitr::kable()
 ```
 
-- Through the Akaike information criterion (AIC) check, the Negative Binomial (NB) model had a lower AIC compared to the Poisson model, so the NB model is a better model here.\
-- Before any addition of other predictors, there was no association between the total exercise sites per 10,000 with the fall rate.
+- Through the Akaike information criterion (AIC) check, the Negative Binomial (NB) model had a lower AIC compared to the Poisson model, so the NB model is a better model here.  
+
+- Before any addition of other predictors, there was no association between the total exercise sites per 10,000 with the fall rate.  
+
 
 <br><br><br>
 

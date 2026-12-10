@@ -20,7 +20,7 @@ For each visit, training starts at the later of arrival and opening. We keep a g
 <br>  
 
 
-## Staying at 65+  
+## Staying Steady at 65+  
 
 
 
