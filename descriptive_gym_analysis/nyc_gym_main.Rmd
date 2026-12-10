@@ -218,6 +218,77 @@ top_8_gym_sf = gym_sf|>
 top_8_gym_sf |>
   st_drop_geometry()|>
   count(chain, sort = T) # Count locations for each selected gym chain
+
+# Assign each selected gym location to the borough that contains it.
+top_8_gym_boro <- top_8_gym_sf |>
+  st_join(
+    boro_sf |> select(boroname),
+    join = st_within,
+    left = FALSE
+  )
+
+# Count facilities for every gym-chain and borough combination.
+gym_boro_count <- top_8_gym_boro |>
+  st_drop_geometry() |>
+  count(chain, boroname, name = "n_facilities") |>
+  complete(
+    boroname = c("Bronx", "Brooklyn", "Manhattan", "Queens", "Staten Island"),
+    fill = list(n_facilities = 0)
+  ) |>
+  group_by(chain) |>
+  mutate(total_facilities = sum(n_facilities)) |>
+  ungroup() |>
+  mutate(
+    chain = fct_reorder(chain, total_facilities, .desc = T),
+    boroname = factor(
+      boroname,
+      levels = c("Bronx", "Brooklyn", "Manhattan", "Queens", "Staten Island")
+    )
+  )
+```
+
+
+```{r}
+# Compare the number of locations in each borough for every gym chain
+ggplot(
+  gym_boro_count,
+  aes(x = chain, y = n_facilities, fill = boroname)
+) +
+  geom_col(
+    position = position_dodge(width = 0.8),
+    width = 0.7
+  ) +
+  geom_text(
+    aes(label = if_else(n_facilities > 0, as.character(n_facilities), "")),
+    position = position_dodge(width = 0.8),
+    vjust = -0.3,
+    size = 3
+  ) +
+  scale_fill_manual(
+    name = "Borough",
+    values = c(
+      "Bronx" = "#8DB7D8",
+      "Brooklyn" = "#547FA8",
+      "Manhattan" = "#B5A5D5",
+      "Queens" = "#78B9B9",
+      "Staten Island" = "#E1ABB2"
+    )
+  ) +
+  scale_y_continuous(
+    expand = expansion(mult = c(0, 0.12))
+  ) +
+  labs(
+    title = "Top gym chains across NYC boroughs",
+    x = NULL,
+    y = "Number of facilities"
+  ) +
+  theme_minimal() +
+  theme(
+    panel.grid.major.x = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.text.x = element_text(angle = 30, hjust = 1),
+    legend.position = "right"
+  )
 ```
 
 
@@ -388,7 +459,7 @@ leaflet(nta_gym_interactive) |>
     position = "bottomright",
     pal = pal,
     values = ~gym_rate[!low_population & !is.na(gym_rate)],
-    title = "Gyms per 10,000 people",
+    title = "Fitness facilities per 10,000 people",
     opacity = 0.85
   ) |>
   addLegend(
@@ -397,6 +468,44 @@ leaflet(nta_gym_interactive) |>
     labels = c("Population < 1,000", "No Census tract match"),
     title = "Excluded areas",
     opacity = 0.85
-  )# Draw an interactive choropleth map of gym facilities per 10,000 resideents
+  )# Draw an interactive choropleth map of gym facilities per 10,000 residents
+```
+
+
+```{r}
+# Keep neighborhoods included in the gym-density comparison.
+gym_rate_dist <- nta_gym_rate |>
+  st_drop_geometry() |>
+  filter(
+    !low_population,
+    !is.na(gym_rate)
+  )
+
+# Show the distribution of fitness-facility density across neighborhoods.
+ggplot(gym_rate_dist, aes(x = gym_rate)) +
+  geom_histogram(
+    aes(y = after_stat(density)),
+    bins = 20,
+    fill = "#E76F51",
+    color = "white",
+    linewidth = 0.3
+  ) +
+  geom_vline(
+    aes(xintercept = median(gym_rate)),
+    color = "#264653",
+    linewidth = 1,
+    linetype = "dashed"
+  ) +
+  labs(
+    title = "Distribution of fitness-facility density across NYC neighborhoods",
+    subtitle = "Dashed line indicates the median neighborhood rate",
+    x = "Fitness facilities per 10,000 residents",
+    y = "Density",
+    caption = "Neighborhoods with fewer than 1,000 residents are excluded."
+  ) +
+  theme_minimal() +
+  theme(
+    panel.grid.minor = element_blank()
+  )
 ```
 
