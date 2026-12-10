@@ -463,6 +463,12 @@ leaflet(nta_gym_interactive) |>
   )
 ```
 
+Does my neighborhood have enough fitness facilities? What about yours?
+
+To find out, I compared the number of fitness facilities with NTA population data and calculated the number of facilities per 10,000 residents. Areas with zero population (such as parks) and those with fewer than 1,000 residents were excluded to avoid unusually high density values caused by very small populations.
+
+The map shows that neighborhoods in central and southern Manhattan, as well as parts of Brooklyn and Queens closer to Manhattan, generally have higher fitness facility densities. This matches the overall distribution in the first map, where these areas also have more fitness facilities. Interestingly, some outer neighborhoods in Staten Island also have relatively high densities, possibly because they have smaller populations.
+
 
 ```{r density-histogram}
 gym_rate_dist <- nta_gym_rate |>
@@ -499,3 +505,6 @@ ggplot(gym_rate_dist, aes(x = gym_rate)) +
   )
 ```
 
+The histogram gives us a bigger picture of fitness facility availability across NYC. Most neighborhoods have fewer than 1 fitness facility per 10,000 residents, with a median of approximately 0.5. The distribution is strongly right-skewed, meaning that while most neighborhoods have relatively low facility densities, a small number have much higher rates, reaching around 2–8 facilities per 10,000 residents.
+
+So, even though some neighborhoods have plenty of options, others have much fewer fitness facilities relative to their population.
