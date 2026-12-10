@@ -1,0 +1,221 @@
+---
+title: "What drives fall rates? Insurance type and age structure (exploratory)"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(message = FALSE, warning = FALSE)
+
+library(tidyverse)
+library(here)
+library(sf)
+library(tidycensus)
+library(tigris)
+options(tigris_use_cache = TRUE)
+```
+
+## Why this file
+
+The access models were null: places to exercise don't explain why some districts
+have much higher fall hospitalization rates than others. This file screens new
+candidate drivers from the ACS (2019–2023 5-year), for adults 65+:
+
+- **Age structure**: % of 65+ who are 85 or older (B01001)
+- **Nursing homes**: % of 65+ living in institutions (B01001 minus B27010)
+- **Insurance type**: dual-eligible, Medicare only, Medicare + private, uninsured (B27010)
+
+It only adds columns. The cleaning Rmd and the master CSV are not changed.
+
+## 1. Read the master table
+
+```{r read master}
+cd_master <- read_csv(here("data_import", "fall_prevention", "processed",
+                           "nyc_fall_fitness_acs_master_20261204.csv")) |>
+  mutate(
+    # total places for strength/balance training per 10k seniors (same as in the models)
+    n_total_access = n_commercial_gym + n_ymca_jcc + n_rec_center +
+                     n_older_adult_center + n_norc,
+    total_per_10k  = n_total_access / pop65 * 10000
+  )
+
+nrow(cd_master)   # should be 59
+```
+
+## 2. Census variables
+
+```{r define acs variables}
+# --- nyc counties (county codes as keys) --- #
+nyc_county <- c("005", "047", "061", "081", "085")
+
+acs_vars_new <- c(
+  # B27010: health insurance type, 65+
+  # (universe: civilian NON-institutionalized -> nursing-home residents are NOT counted)
+  ins_all_65            = "B27010_051",  # total 65+
+  ins_medicare_only     = "B27010_055",  # Medicare and nothing else
+  ins_employer_medicare = "B27010_060",  # Medicare + employer/retiree plan
+  ins_direct_medicare   = "B27010_061",  # Medicare + plan bought directly (e.g. Medigap)
+  ins_dual              = "B27010_062",  # Medicare + Medicaid ("dual-eligible", low income)
+  ins_none              = "B27010_066",  # no insurance
+
+  # B01001: sex by age, 65+ (universe: TOTAL population -> nursing homes included)
+  age_65to66_m = "B01001_020", age_67to69_m = "B01001_021", age_70to74_m = "B01001_022",
+  age_75to79_m = "B01001_023", age_80to84_m = "B01001_024", age_85_m     = "B01001_025",
+  age_65to66_f = "B01001_044", age_67to69_f = "B01001_045", age_70to74_f = "B01001_046",
+  age_75to79_f = "B01001_047", age_80to84_f = "B01001_048", age_85_f     = "B01001_049"
+)
+
+length(acs_vars_new)   # 18 = 6 insurance + 12 age
+```
+
+## 3. Download tract data (only the first time)
+
+```{r download acs}
+acs_path <- here("data_import", "fall_prevention", "processed",
+                 "acs5_2019to2023_nyc_tracts_ins_age_20261207.rds")
+
+# download only if the file doesn't exist yet, so knitting never needs the internet again
+if (!file.exists(acs_path)) {
+  get_acs(geography = "tract",
+          state = "NY", county = nyc_county,
+          variables = acs_vars_new,
+          year = 2023,
+          survey = "acs5") |>
+    write_rds(acs_path)
+}
+
+acs_tract_new <- read_rds(acs_path)
+
+acs_tract_new |> count(variable) |> nrow()   # should be 18
+```
+
+## 4. Assign each tract to a community district
+
+Same rule as the cleaning Rmd: each tract goes to the district it overlaps most,
+then park/airport/water districts (code ending above 18) are removed.
+
+```{r tract to cd}
+cd_all <- st_read(here("data_import", "fall_prevention",
+                       "Community_Districts_20261201.geojson"), quiet = TRUE) |>
+  mutate(boro_cd = as.numeric(boro_cd)) |>
+  select(boro_cd) |>
+  st_transform(2263)
+
+nyc_tract_cd <- tracts(state = "NY", county = nyc_county,
+                       year = 2023, cb = TRUE) |>
+  select(GEOID) |>
+  st_transform(2263) |>
+  st_join(cd_all, largest = TRUE) |>   # each tract counted once
+  st_drop_geometry() |>
+  filter(boro_cd %% 100 <= 18)
+
+# how many seniors are lost in dropped tracts? (cleaning Rmd: 24 tracts, ~20 seniors)
+acs_tract_new |>
+  filter(variable == "ins_all_65") |>
+  anti_join(nyc_tract_cd, by = "GEOID") |>
+  summarise(tracts_dropped = n(), seniors_dropped = sum(estimate))
+```
+
+## 5. Add tracts up to districts and compute percentages
+
+```{r cd percentages}
+ins_age_cd <- acs_tract_new |>
+  inner_join(nyc_tract_cd, by = "GEOID") |>
+  group_by(boro_cd, variable) |>
+  summarise(estimate = sum(estimate), .groups = "drop") |>
+  pivot_wider(names_from = variable, values_from = estimate) |>
+  mutate(
+    # denominators
+    pop65_acs = pick(starts_with("age_")) |> rowSums(),   # ALL 65+, nursing homes included
+
+    # age structure
+    pct_85plus_65        = (pick(starts_with("age_85")) |> rowSums()) / pop65_acs * 100,
+
+    # insurance type (denominator = 65+ living in the community)
+    pct_dual_65          = ins_dual / ins_all_65 * 100,
+    pct_medicare_only_65 = ins_medicare_only / ins_all_65 * 100,
+    pct_medicare_priv_65 = (ins_employer_medicare + ins_direct_medicare) / ins_all_65 * 100,
+    pct_uninsured_65     = ins_none / ins_all_65 * 100,
+
+    # B01001 counts everyone, B27010 leaves out people in institutions,
+    # so the gap is a rough "% of seniors living in nursing homes"
+    pct_inst_65          = (pop65_acs - ins_all_65) / pop65_acs * 100
+  ) |>
+  select(boro_cd, pop65_acs, starts_with("pct_"))
+
+nrow(ins_age_cd)   # should be 59
+
+ins_age_cd |>
+  select(starts_with("pct_")) |>
+  summary() |>
+  knitr::kable()
+```
+
+## 6. Join to the master table and sanity-check
+
+```{r join and check}
+cd_drivers <- cd_master |>
+  left_join(ins_age_cd, by = "boro_cd")
+
+# ACS 65+ should be close to the 65+ population in the falls data
+cd_drivers |>
+  summarise(cor_pop      = cor(pop65, pop65_acs),
+            median_ratio = median(pop65_acs / pop65))
+
+# any district missing the new columns?
+cd_drivers |> filter(is.na(pct_85plus_65)) |> nrow()   # should be 0
+```
+
+## 7. Screen: which variables move with fall rates?
+
+Spearman correlation compares **ranks**, so a few extreme districts can't dominate.
+This is a screen to find leads, not a model.
+
+```{r spearman screen}
+cd_drivers |>
+  select(falls_rate, total_per_10k,
+         pct_85plus_65, pct_inst_65,
+         pct_dual_65, pct_medicare_only_65, pct_medicare_priv_65, pct_uninsured_65,
+         pct_poverty_65, pct_alone_65, pct_walk_diff_65) |>
+  cor(method = "spearman", use = "complete.obs") |>
+  as_tibble(rownames = "variable") |>
+  select(variable, rho_with_falls = falls_rate) |>
+  filter(variable != "falls_rate") |>
+  arrange(desc(abs(rho_with_falls))) |>
+  mutate(rho_with_falls = round(rho_with_falls, 2)) |>
+  knitr::kable()
+```
+
+Quick visual check of the new variables (for spotting outliers, not for the report):
+
+```{r quick scatter, fig.width = 9, fig.height = 6}
+cd_drivers |>
+  select(cd_label, falls_rate, pct_85plus_65, pct_inst_65,
+         pct_dual_65, pct_medicare_priv_65) |>
+  pivot_longer(starts_with("pct_"), names_to = "variable", values_to = "value") |>
+  ggplot(aes(x = value, y = falls_rate)) +
+  geom_point(alpha = 0.7) +
+  geom_smooth(method = "loess", se = FALSE, color = "#C0392B") +
+  facet_wrap(~ variable, scales = "free_x") +
+  labs(x = "% of adults 65+", y = "Fall hospitalizations per 100,000 (65+)") +
+  theme_minimal()
+```
+
+## 8. Save the new columns
+
+```{r save}
+write_csv(ins_age_cd,
+          here("data_import", "fall_prevention", "processed",
+               "nyc_cd_insurance_age_20261207.csv"))
+```
+
+## Notes for limitations
+
+- ACS counts Medicare Advantage as "Medicare", so this can't separate Medicare Advantage
+  (which often includes gym benefits such as SilverSneakers) from Original Medicare.
+- `pct_inst_65` is derived from two survey tables and can be slightly negative in a
+  district through sampling error; read values near 0 as roughly 0.
+- Almost all adults 65+ have Medicare, so `pct_uninsured_65` is expected to be tiny;
+  insurance *type* is the meaningful variation.
