@@ -27,15 +27,6 @@ p.caption, .caption{
   font-style: italic;
 }
   
-/* Highlighted (current) section in the floating TOC */
-.tocify .list-group-item.active,
-.tocify .list-group-item.active:hover,
-.tocify .list-group-item.active:focus {
-  background-color: #0072b2 !important;   /* change this */
-  border-color: #0072b2  !important;       /* same colour */
-  color: #ffffff !important;              /* text colour */
-}
-
 /* Optional: soft tint when hovering over other items */
 .tocify .list-group-item:hover {
   background-color: #eef2ff !important;
@@ -51,8 +42,7 @@ As [Department of Health in New York State](https://www.health.ny.gov/prevention
 3. where in NYC has a higher fall rate with a lower access, and where has a lower fall rate with a lower access.    
 
 <hr>
-<br>
-<br>
+
 
 ```{r class.source = "fold-hide", echo = TRUE, out.width = "90%", fig.align="center", message = FALSE}
 fall_trend <- read_csv(here("data_import", "fall_prevention", "processed", "falls_trend.csv"))
