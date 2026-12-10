@@ -293,3 +293,7 @@ nyc_acs_analysis <- nyc_acs_clean |>
     by = "GEOID"
   )
 ```
+
+```{r}
+saveRDS(nyc_acs_analysis, "nyc_acs_analysis.rds")
+```
