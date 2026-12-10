@@ -108,23 +108,57 @@ descriptive_stats <- analysis_variables |>
 descriptive_stats
 ```
 
+Scatterplot
 ```{r}
-analysis_variables |>
-  pivot_longer(
-    cols = everything(),
-    names_to = "variable",
-    values_to = "value"
-  ) |>
-  ggplot(aes(x = value)) +
-  geom_histogram(bins = 30, fill = "steelblue", color = "white") +
-  facet_wrap(~variable, scales = "free", ncol = 2) +
-  theme_minimal() +
-  labs(
-    title = "Distribution of Gym Density and Socioeconomic Characteristics",
-    x = NULL,
-    y = "Number of Census Tracts"
+# Five socioeconomic variables
+socioeconomic_vars <- c(
+  "bachelors_rate",
+  "median_household_income",
+  "high_school_rate",
+  "poverty_rate",
+  "uninsured_rate"
+)
+
+# Create five individual scatterplots
+for (var in socioeconomic_vars) {
+
+  p <- ggplot(
+  nyc_final_analysis,
+  aes(
+    x = high_school_rate,
+    y = gym_density
   )
+) +
+  geom_point(
+    color = "#3977A8",
+    alpha = 0.25,
+    size = 1.1
+  ) +
+  scale_y_continuous(
+    trans = "log1p"
+  ) +
+  theme_minimal(base_size = 13) +
+  labs(
+    title = "Gym Density vs. High School Attainment",
+    subtitle = "Distribution across NYC Census Tracts",
+    x = "High School Attainment Rate (%)",
+    y = "Gym Density per 1,000 Residents (log1p scale)"
+  ) +
+  theme(
+    plot.title = element_text(
+      face = "bold",
+      size = 15
+    ),
+    plot.subtitle = element_text(
+      color = "grey45"
+    ),
+    panel.grid.minor = element_blank()
+  )
+
+  print(p)
+}
 ```
+
 ```{r}
 socio_vars <- c(
   "median_household_income",
@@ -162,6 +196,7 @@ correlation_results <- map_dfr(socio_vars, function(v) {
 
 print(correlation_results)
 ```
+
 ```{r}
 ggplot(
   correlation_results,
@@ -185,5 +220,56 @@ ggplot(
     y = "Spearman Correlation (rho)"
   )
 ```
+
+Full correlation heat map
+```{r}
+corr_data <- nyc_final_analysis |>
+  select(
+    gym_density,
+    bachelors_rate,
+    median_household_income,
+    high_school_rate,
+    poverty_rate,
+    uninsured_rate
+  )
+
+corr_matrix <- cor(
+  corr_data,
+  method = "spearman",
+  use = "pairwise.complete.obs"
+)
+
+corr_long <- as.data.frame(as.table(corr_matrix)) |>
+  rename(
+    var1 = Var1,
+    var2 = Var2,
+    rho = Freq
+  )
+
+ggplot(corr_long, aes(x = var1, y = var2, fill = rho)) +
+  geom_tile(color = "white", linewidth = 0.5) +
+  geom_text(aes(label = sprintf("%.2f", rho)), size = 3.5) +
+  scale_fill_gradient2(
+    low = "#2166AC",
+    mid = "white",
+    high = "#B2182B",
+    midpoint = 0,
+    limits = c(-1, 1),
+    name = "Spearman\nrho"
+  ) +
+  coord_fixed() +
+  labs(
+    title = "Correlation Heatmap of Gym Density and Socioeconomic Factors",
+    subtitle = "Spearman rank correlation at the Census Tract level",
+    x = NULL,
+    y = NULL
+  ) +
+  theme_minimal() +
+  theme(
+    axis.text.x = element_text(angle = 35, hjust = 1),
+    panel.grid = element_blank()
+  )
+```
+
 
 
