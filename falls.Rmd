@@ -2,6 +2,7 @@
 title: "Staying Steady at 65+"
 output: 
   html_document:
+    code_folding: show
     toc: TRUE
     toc_float: TRUE
     self_contained: FALSE
@@ -52,16 +53,92 @@ As [Department of Health in New York State](https://www.health.ny.gov/prevention
 <br>
 <br>
 
-```{r, echo=FALSE, out.width = "90%", fig.align="center"}
-knitr::include_graphics(here("fall_prevention",
-                             "older_adults_data_wrangling_HL_20261116_files",
-                             "figure-gfm",
-                             "falls-trend-1.png"))
+```{r class.source = "fold-hide", echo = TRUE, out.width = "90%", fig.align="center", message = FALSE}
+fall_trend <- read_csv(here("data_import", "fall_prevention", "processed", "falls_trend.csv"))
+
+# --- boroughs and citywide benchmark ---
+boro_trend <- 
+  fall_trend |> 
+  filter(geography != "New York City")
+
+nyc_trend  <- 
+  fall_trend |> 
+  filter(geography == "New York City")
+
+nyc_2023 <- 
+  nyc_trend |> 
+  filter(year == 2023) |> 
+  pull(falls_rate)
+
+
+# --- colorbind friendly colors assignment ---
+oi <- palette.colors(palette = "Okabe-Ito", names = TRUE)
+
+boro_colors <- c(
+  "Bronx"         = oi[["vermillion"]],
+  "Brooklyn"      = oi[["bluishgreen"]],
+  "Manhattan"     = oi[["blue"]],
+  "Queens"        = oi[["reddishpurple"]],
+  "Staten Island" = oi[["skyblue"]]
+)
+
+
+
+
+nyc_label_y <-
+  nyc_trend |> 
+  filter(year %in% 2022:2023) |> pull(falls_rate) |> mean()
+
+
+boro_trend |> 
+  ggplot(aes(x = year, y = falls_rate,
+             color = geography, shape = geography)) +
+
+  # shaded COVID years (drawn first so it sits behind the lines)
+  annotate("rect", xmin = 2019.5, xmax = 2021.5, ymin = -Inf, ymax = Inf,
+           fill = "grey90") +
+  annotate("text", x = 2020.5, y = Inf, label = "COVID-19 years\n(2020–2021)",
+         vjust = 1.3, size = 3.2, color = "grey40") +
+  
+  # borough lines + points (in the legend)
+  geom_line(linewidth = 0.8) +
+  geom_point(size = 2) +
+
+  # NYC benchmark: separate layer, black dashed, not in the legend
+  geom_line(data = nyc_trend, aes(x = year, y = falls_rate),
+            inherit.aes = FALSE,
+            color = "black", linetype = "dashed", linewidth = 0.9) +
+  annotate("text", x = 2022.5, y = nyc_label_y - 30,
+         label = "NYC overall", size = 3.3, vjust = 1, fontface = "italic") +
+
+
+  # scales
+  scale_color_manual(values = boro_colors) +
+  scale_shape_manual(values = c(16, 17, 15, 18, 8)) +
+  scale_x_continuous(breaks = 2019:2023) +
+  scale_y_continuous(labels = scales::comma) +
+
+  labs(
+    title    = "Fall-related hospitalizations among older adults, 2019–2023",
+    subtitle = "Rate per 100,000 residents aged 65+, by borough",
+    x = NULL, y = "Falls per 100,000 (65+)",
+    color = "Borough", shape = "Borough",
+    caption  = "Shaded area: 2020–2021 (COVID-19). Each point is an annual rate.\nSource: NYC Environment & Health Data Portal"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.title         = element_text(face = "bold"),
+    plot.caption       = element_text(size = 8.5, color = "grey45", hjust = 0),
+    panel.grid.minor   = element_blank(),
+    legend.position    = "right"
+  )
 ```
   
 <p class="fig-caption">Figure 1: Fall-related Hospitalizations among older adults, 2019-2023</p>  
 
 Overall, NYC had an average of around 1,500 falls per 100,000 65+ adults. There was a slight dip in 2020 during COVID when people were nervous about going to the hospitals. This did not necessarily mean there were fewer fall incidents in 2020 and 2021. Among five boroughs in NYC, Brooklyn and Queens had fall rates below the NYC overall rate; Manhattan showed a similar pattern as the overall trend; Bronx and Staten Island showed higher fall rates than the overall rate. Noticeably, Staten Island had the highest fall rate, with around 2,500 rates per 100,000 seniors in 2019, 2022, and 2023.  
+<br>
+<br>
 
 ### Mapping of Fall Rates and Exercise Sites
 
@@ -72,13 +149,15 @@ read_rds(here("fall_prevention", "images", "synced_plotly_fall_site.rds")) |>
 
 <p class="fig-caption">Figure 2: Synced Maps of Fall Rates and Exercise Sites</p>
 
-The map fits the fall rate patterns we saw in the line plot: Staten Island somehow had the severe fall hospitalizations.
+The map fits the fall rate patterns we saw in the line plot: Staten Island somehow had the most severe fall hospitalizations issues.  
+<br>
+<hr>
 
 ### Modeling: Negative Binomial Analysis
 
 **Poisson Modeling**
 
-```{r poisson, echo = FALSE, message = FALSE}
+```{r class.source = "fold-hide", poisson, message = FALSE}
 cd_master <- read_csv(
   here("data_import", "fall_prevention", "processed",
        "nyc_fall_fitness_acs_master_20261204.csv")
@@ -101,19 +180,23 @@ broom::tidy(mod1_pois, exponentiate = TRUE, conf.int = TRUE) |>
   knitr::kable()
 
 # --- check overdispersion to see if Poisson is a good fit or not --- #
-print(str_c("Pearson Dispersion: ", sum(residuals(mod1_pois, type = "pearson")^2) / df.residual(mod1_pois)))
+pearson_disp_po <- sum(residuals(mod1_pois, type = "pearson")^2) / df.residual(mod1_pois)
 ```
+  
+The Pearson dispersion in the Poisson model is `r round(pearson_disp_po, 2)`.  
 
-Overdisperion was spotted in the Poisson Model. Let's switch to Negative Binomial anlaysis.\
-<br><br> **Negative Binomial Analysis before Adjustment**
+Overdisperion was spotted in the Poisson Model. Let's switch to Negative Binomial analysis.\
+<br><br>  
 
-```{r NB no adjustment, message=FALSE, echo=FALSE}
+**Negative Binomial Analysis before Adjustment**
+
+```{r NB no adjustment, message=FALSE, class.source = "fold-hide"}
 options(pillar.sigfig = 5)
 
 mod1_nb <- MASS::glm.nb(falls_n ~ total_per_10k + offset(log(pop65_yrs)), data = cd_mod)
 
 
-print(str_c("Pearson Dispersion: ", sum(residuals(mod1_nb, type = "pearson")^2) / df.residual(mod1_nb)))
+pearson_disp_nb <- sum(residuals(mod1_nb, type = "pearson")^2) / df.residual(mod1_nb)
 
 # --- Akaike information criterion to check which model fits better --- #
 AIC(mod1_pois, mod1_nb) |> knitr::kable()
@@ -121,15 +204,20 @@ AIC(mod1_pois, mod1_nb) |> knitr::kable()
 broom::tidy(mod1_nb, exponentiate = TRUE, conf.int = TRUE) |> 
   knitr::kable()
 ```
+  
+The Pearson dispersion in the Negative Binomial (NB) model is `r round(pearson_disp_nb, 2)`.  
 
-- Through the Akaike information criterion (AIC) check, the Negative Binomial (NB) model had a lower AIC compared to the Poisson model, so the NB model is a better model here.\
-- Before any addition of other predictors, there was no association between the total exercise sites per 10,000 with the fall rate.
+Through the Akaike information criterion (AIC) check, the NB model had a lower AIC compared to the Poisson model, so the NB model fits our data better.  
 
-<br><br><br>
+Before any addition of other predictors, there is no association between the total exercise sites per 10,000 with the fall rate.  
+
+So what are some other factors that could potentially relate to the fall hospitalization rate in seniors?  
+
+<br><br>
 
 **Negative Binomial Analysis with Adjustment**
 
-```{r NB with adjustment }
+```{r NB with adjustment, class.source = "fold-hide"}
 mod2_nb <- MASS::glm.nb(falls_n ~ total_per_10k + pct_poverty_65 + pct_alone_65 + offset(log(pop65_yrs)), data = cd_mod)
 
 mod2_nb |> broom::tidy(exponentiate = TRUE, conf.int = TRUE) |> knitr::kable()
@@ -141,7 +229,7 @@ mod3_nb |> broom::tidy(exponentiate = TRUE, conf.int = TRUE)|> knitr::kable()
 
 <br> **Collinearity Check**
 
-```{r collinearity and VIF in the full models, echo = FALSE}
+```{r collinearity and VIF in the full models, class.source = "fold-hide"}
 cd_mod |>
   select(total_per_10k, pct_poverty_65, pct_alone_65, pct_walk_diff_65) |>
   cor() |>
@@ -167,17 +255,24 @@ car::vif(mod3_nb) |>
     color = if_else(abs(x) > 5 & x != 1, "red", "black"),
     bold  = abs(x) > 5 & x != 1
   ))) |>
-  rename("VIF" = "value") |> 
+  rename("Variance Inflation Factor (VIF)" = "value") |> 
   kable(format = "html", escape = FALSE) |>  # escape = FALSE so the color code works
   kable_styling(full_width = FALSE)
 ```
 
-- Poverty and walking difficulty were highly correlated (r = 0.90), so their separate effects in Model 3 could not be distinguished.
-- VIF \> 5 for pct_poverty_65 and pct_walk_diff shows that the separate effects of the latter two in Model 3 should not be interpreted.
+After checking the Pearson correlation coefficient (r) the variance inflation factor (VIF), it is confirmed that poverty status and walking difficulty are highly correlated (r = 0.90), so their separate effects in Model 3 (with 4 predictors and 5 coefficients in total) could not be distinguished.  
 
-### Quadrant Plot:
+VIF \> 5 for `pct_poverty_65` and `pct_walk_diff` shows that the separate effects of the latter two in Model 3 should not be interpreted.  
 
-#### Where in NYC has a higher fall rate with a lower access, and where has a lower fall rate with a lower access?
+Even in model 2 with the addition of poverty and living-alone as extra predictors, we still don't see any association between the predictors and the fall hospitalization rate.  
+  
+<br>  
+<hr>
+
+### Falls and Access Across NYC: Where Do the Gaps Lie?  
+
+
+Where in NYC has a higher fall rate with a lower access, and where has a lower fall rate with a lower access?
 
 ```{r, echo =FALSE, message = FALSE, warning=FALSE}
 readRDS(here("fall_prevention", "images", "quadrant_plotly.rds"))|> 
@@ -195,7 +290,7 @@ readRDS(here("fall_prevention", "images", "quadrant_plotly.rds"))|>
 
 <p><strong>Low fall rate, Low access:</strong></p>
 
-```{r quad df, message=FALSE, warning=FALSE, echo=FALSE}
+```{r quad df, message=FALSE, warning=FALSE, class.source = "fold-hide"}
 quad_df <- read_csv(here("data_import", "fall_prevention", "processed", "quad_master_20261207.csv"))
 quad_df |>
   filter(quadrant == "Low falls, low access") |>
@@ -210,7 +305,8 @@ quad_df |>
   knitr::kable()
 ```
 
-- Bronx has the higher falls with lower access to exercise places.\
-- Of the 17 districts with lower fall rates and lower access to exercise sites, 14 were in Queens and Brooklyn (8 of Queens' 14 districts); none were in Staten Island.
+Across NYC, Bronx has a higher falls with lower access to exercise places, so maybe adding more senior centers and public access to exercise places might reduce fall hospitalization rate.  
+
+Of the 17 districts with lower fall rates and lower access to exercise sites, 14 were in Queens and Brooklyn (8 of Queens' 14 districts); none were in Staten Island.
 
 

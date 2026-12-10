@@ -33,6 +33,7 @@
 <link href="site_libs/tocify-1.9.1/jquery.tocify.css" rel="stylesheet" />
 <script src="site_libs/tocify-1.9.1/jquery.tocify.js"></script>
 <script src="site_libs/navigation-1.1/tabsets.js"></script>
+<script src="site_libs/navigation-1.1/codefolding.js"></script>
 <link href="site_libs/highlightjs-9.12.0/textmate.css" rel="stylesheet" />
 <script src="site_libs/highlightjs-9.12.0/highlight.js"></script>
 <link href="site_libs/htmltools-fill-0.5.9/fill.css" rel="stylesheet" />
@@ -242,6 +243,9 @@ $(document).ready(function () {
 </style>
 
 <!-- code folding -->
+<style type="text/css">
+.code-folding-btn { margin-bottom: 4px; }
+</style>
 
 
 
@@ -352,7 +356,7 @@ div.tocify {
   </a>
   <ul class="dropdown-menu" role="menu">
     <li>
-      <a href="gym.html">Fitness Facilities Across NYC</a>
+      <a href="gym.html">Getting Fit in NYC: What's Out There?</a>
     </li>
     <li>
       <a href="cumc_guide.html">CUMC Student Gym Guide</a>
@@ -385,6 +389,14 @@ div.tocify {
 </div><!--/.navbar -->
 
 <div id="header">
+
+<div class="btn-group pull-right float-right">
+<button type="button" class="btn btn-default btn-xs btn-secondary btn-sm dropdown-toggle" data-toggle="dropdown" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><span>Code</span> <span class="caret"></span></button>
+<ul class="dropdown-menu dropdown-menu-right" style="min-width: 50px;">
+<li><a id="rmd-show-all-code" href="#">Show All Code</a></li>
+<li><a id="rmd-hide-all-code" href="#">Hide All Code</a></li>
+</ul>
+</div>
 
 
 
@@ -432,7 +444,85 @@ where has a lower fall rate with a lower access.</p></li>
 </ol>
 <hr>
 <p><br> <br></p>
-<p><img src="fall_prevention/older_adults_data_wrangling_HL_20261116_files/figure-gfm/falls-trend-1.png" alt="" width="90%" style="display: block; margin: auto;" /></p>
+<pre class="r fold-hide"><code>fall_trend &lt;- read_csv(here(&quot;data_import&quot;, &quot;fall_prevention&quot;, &quot;processed&quot;, &quot;falls_trend.csv&quot;))
+
+# --- boroughs and citywide benchmark ---
+boro_trend &lt;- 
+  fall_trend |&gt; 
+  filter(geography != &quot;New York City&quot;)
+
+nyc_trend  &lt;- 
+  fall_trend |&gt; 
+  filter(geography == &quot;New York City&quot;)
+
+nyc_2023 &lt;- 
+  nyc_trend |&gt; 
+  filter(year == 2023) |&gt; 
+  pull(falls_rate)
+
+
+# --- colorbind friendly colors assignment ---
+oi &lt;- palette.colors(palette = &quot;Okabe-Ito&quot;, names = TRUE)
+
+boro_colors &lt;- c(
+  &quot;Bronx&quot;         = oi[[&quot;vermillion&quot;]],
+  &quot;Brooklyn&quot;      = oi[[&quot;bluishgreen&quot;]],
+  &quot;Manhattan&quot;     = oi[[&quot;blue&quot;]],
+  &quot;Queens&quot;        = oi[[&quot;reddishpurple&quot;]],
+  &quot;Staten Island&quot; = oi[[&quot;skyblue&quot;]]
+)
+
+
+
+
+nyc_label_y &lt;-
+  nyc_trend |&gt; 
+  filter(year %in% 2022:2023) |&gt; pull(falls_rate) |&gt; mean()
+
+
+boro_trend |&gt; 
+  ggplot(aes(x = year, y = falls_rate,
+             color = geography, shape = geography)) +
+
+  # shaded COVID years (drawn first so it sits behind the lines)
+  annotate(&quot;rect&quot;, xmin = 2019.5, xmax = 2021.5, ymin = -Inf, ymax = Inf,
+           fill = &quot;grey90&quot;) +
+  annotate(&quot;text&quot;, x = 2020.5, y = Inf, label = &quot;COVID-19 years\n(2020–2021)&quot;,
+         vjust = 1.3, size = 3.2, color = &quot;grey40&quot;) +
+  
+  # borough lines + points (in the legend)
+  geom_line(linewidth = 0.8) +
+  geom_point(size = 2) +
+
+  # NYC benchmark: separate layer, black dashed, not in the legend
+  geom_line(data = nyc_trend, aes(x = year, y = falls_rate),
+            inherit.aes = FALSE,
+            color = &quot;black&quot;, linetype = &quot;dashed&quot;, linewidth = 0.9) +
+  annotate(&quot;text&quot;, x = 2022.5, y = nyc_label_y - 30,
+         label = &quot;NYC overall&quot;, size = 3.3, vjust = 1, fontface = &quot;italic&quot;) +
+
+
+  # scales
+  scale_color_manual(values = boro_colors) +
+  scale_shape_manual(values = c(16, 17, 15, 18, 8)) +
+  scale_x_continuous(breaks = 2019:2023) +
+  scale_y_continuous(labels = scales::comma) +
+
+  labs(
+    title    = &quot;Fall-related hospitalizations among older adults, 2019–2023&quot;,
+    subtitle = &quot;Rate per 100,000 residents aged 65+, by borough&quot;,
+    x = NULL, y = &quot;Falls per 100,000 (65+)&quot;,
+    color = &quot;Borough&quot;, shape = &quot;Borough&quot;,
+    caption  = &quot;Shaded area: 2020–2021 (COVID-19). Each point is an annual rate.\nSource: NYC Environment &amp; Health Data Portal&quot;
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.title         = element_text(face = &quot;bold&quot;),
+    plot.caption       = element_text(size = 8.5, color = &quot;grey45&quot;, hjust = 0),
+    panel.grid.minor   = element_blank(),
+    legend.position    = &quot;right&quot;
+  )</code></pre>
+<p><img src="falls_files/figure-html/unnamed-chunk-2-1.png" alt="" width="90%" style="display: block; margin: auto;" /></p>
 <p class="fig-caption">
 Figure 1: Fall-related Hospitalizations among older adults, 2019-2023
 </p>
@@ -444,7 +534,8 @@ NYC, Brooklyn and Queens had fall rates below the NYC overall rate;
 Manhattan showed a similar pattern as the overall trend; Bronx and
 Staten Island showed higher fall rates than the overall rate.
 Noticeably, Staten Island had the highest fall rate, with around 2,500
-rates per 100,000 seniors in 2019, 2022, and 2023.</p>
+rates per 100,000 seniors in 2019, 2022, and 2023.<br />
+<br> <br></p>
 <div id="mapping-of-fall-rates-and-exercise-sites"
 class="section level3">
 <h3>Mapping of Fall Rates and Exercise Sites</h3>
@@ -477,12 +568,34 @@ leaf_widgets['htmlwidget-6235'].sync(leaf_widgets['htmlwidget-3741'],{syncCursor
 <p class="fig-caption">
 Figure 2: Synced Maps of Fall Rates and Exercise Sites
 </p>
-<p>The map fits the fall rate patterns we saw in the line plot: Staten
-Island somehow had the severe fall hospitalizations.</p>
+The map fits the fall rate patterns we saw in the line plot: Staten
+Island somehow had the most severe fall hospitalizations issues.<br />
+<br>
+<hr>
 </div>
 <div id="modeling-negative-binomial-analysis" class="section level3">
 <h3>Modeling: Negative Binomial Analysis</h3>
 <p><strong>Poisson Modeling</strong></p>
+<pre class="r fold-hide"><code>cd_master &lt;- read_csv(
+  here(&quot;data_import&quot;, &quot;fall_prevention&quot;, &quot;processed&quot;,
+       &quot;nyc_fall_fitness_acs_master_20261204.csv&quot;)
+) |&gt; 
+  mutate(
+    n_sites_total = n_commercial_gym + n_ymca_jcc + n_rec_center + n_older_adult_center + n_norc,
+    sites_per_10k = (n_sites_total / pop65) * 10000
+  )
+
+cd_mod &lt;- cd_master |&gt; 
+  mutate(
+  total_per_10k = n_sites_total / pop65 * 10000
+)
+
+# --- offset function turns counts into counts/person-year, a rate --- #
+mod1_pois &lt;- glm(falls_n ~ total_per_10k + offset(log(pop65_yrs)), family = poisson, data = cd_mod)
+
+# --- converts from log scale into incidence rate ratios --- #
+broom::tidy(mod1_pois, exponentiate = TRUE, conf.int = TRUE) |&gt; 
+  knitr::kable()</code></pre>
 <table style="width:100%;">
 <colgroup>
 <col width="19%" />
@@ -525,12 +638,22 @@ Island somehow had the severe fall hospitalizations.</p>
 </tr>
 </tbody>
 </table>
-<pre><code>## [1] &quot;Pearson Dispersion: 134.533559054145&quot;</code></pre>
+<pre class="r fold-hide"><code># --- check overdispersion to see if Poisson is a good fit or not --- #
+pearson_disp_po &lt;- sum(residuals(mod1_pois, type = &quot;pearson&quot;)^2) / df.residual(mod1_pois)</code></pre>
+<p>The Pearson dispersion in the Poisson model is 134.53.</p>
 <p>Overdisperion was spotted in the Poisson Model. Let’s switch to
-Negative Binomial anlaysis.<br />
-<br><br> <strong>Negative Binomial Analysis before
-Adjustment</strong></p>
-<pre><code>## [1] &quot;Pearson Dispersion: 1.07858136682432&quot;</code></pre>
+Negative Binomial analysis.<br />
+<br><br></p>
+<p><strong>Negative Binomial Analysis before Adjustment</strong></p>
+<pre class="r fold-hide"><code>options(pillar.sigfig = 5)
+
+mod1_nb &lt;- MASS::glm.nb(falls_n ~ total_per_10k + offset(log(pop65_yrs)), data = cd_mod)
+
+
+pearson_disp_nb &lt;- sum(residuals(mod1_nb, type = &quot;pearson&quot;)^2) / df.residual(mod1_nb)
+
+# --- Akaike information criterion to check which model fits better --- #
+AIC(mod1_pois, mod1_nb) |&gt; knitr::kable()</code></pre>
 <table>
 <thead>
 <tr class="header">
@@ -552,6 +675,8 @@ Adjustment</strong></p>
 </tr>
 </tbody>
 </table>
+<pre class="r fold-hide"><code>broom::tidy(mod1_nb, exponentiate = TRUE, conf.int = TRUE) |&gt; 
+  knitr::kable()</code></pre>
 <table style="width:100%;">
 <colgroup>
 <col width="18%" />
@@ -594,17 +719,18 @@ Adjustment</strong></p>
 </tr>
 </tbody>
 </table>
-<ul>
-<li>Through the Akaike information criterion (AIC) check, the Negative
-Binomial (NB) model had a lower AIC compared to the Poisson model, so
-the NB model is a better model here.<br />
-</li>
-<li>Before any addition of other predictors, there was no association
-between the total exercise sites per 10,000 with the fall rate.</li>
-</ul>
-<p><br><br><br></p>
+<p>The Pearson dispersion in the Negative Binomial (NB) model is
+1.08.</p>
+<p>Through the Akaike information criterion (AIC) check, the NB model
+had a lower AIC compared to the Poisson model, so the NB model fits our
+data better.</p>
+<p>Before any addition of other predictors, there is no association
+between the total exercise sites per 10,000 with the fall rate.</p>
+<p>So what are some other factors that could potentially relate to the
+fall hospitalization rate in seniors?</p>
+<p><br><br></p>
 <p><strong>Negative Binomial Analysis with Adjustment</strong></p>
-<pre class="r"><code>mod2_nb &lt;- MASS::glm.nb(falls_n ~ total_per_10k + pct_poverty_65 + pct_alone_65 + offset(log(pop65_yrs)), data = cd_mod)
+<pre class="r fold-hide"><code>mod2_nb &lt;- MASS::glm.nb(falls_n ~ total_per_10k + pct_poverty_65 + pct_alone_65 + offset(log(pop65_yrs)), data = cd_mod)
 
 mod2_nb |&gt; broom::tidy(exponentiate = TRUE, conf.int = TRUE) |&gt; knitr::kable()</code></pre>
 <table>
@@ -667,7 +793,7 @@ mod2_nb |&gt; broom::tidy(exponentiate = TRUE, conf.int = TRUE) |&gt; knitr::kab
 </tr>
 </tbody>
 </table>
-<pre class="r"><code>mod3_nb &lt;- MASS::glm.nb(falls_n ~ total_per_10k + pct_poverty_65 + pct_alone_65 + pct_walk_diff_65 + offset(log(pop65_yrs)), data = cd_mod)
+<pre class="r fold-hide"><code>mod3_nb &lt;- MASS::glm.nb(falls_n ~ total_per_10k + pct_poverty_65 + pct_alone_65 + pct_walk_diff_65 + offset(log(pop65_yrs)), data = cd_mod)
 
 mod3_nb |&gt; broom::tidy(exponentiate = TRUE, conf.int = TRUE)|&gt; knitr::kable()</code></pre>
 <table>
@@ -740,6 +866,19 @@ mod3_nb |&gt; broom::tidy(exponentiate = TRUE, conf.int = TRUE)|&gt; knitr::kabl
 </tbody>
 </table>
 <p><br> <strong>Collinearity Check</strong></p>
+<pre class="r fold-hide"><code>cd_mod |&gt;
+  select(total_per_10k, pct_poverty_65, pct_alone_65, pct_walk_diff_65) |&gt;
+  cor() |&gt;
+  round(2) |&gt;
+  as_tibble(rownames = &quot;variable&quot;) |&gt; 
+  mutate(across(-variable, \(x) cell_spec(
+    x,
+    # red + bold when |r| &gt; 0.5, except the diagonal (a variable with itself = 1)
+    color = if_else(abs(x) &gt; 0.8 &amp; x != 1, &quot;red&quot;, &quot;black&quot;),
+    bold  = abs(x) &gt; 0.8 &amp; x != 1
+  ))) |&gt;
+  kable(format = &quot;html&quot;, escape = FALSE) |&gt;  # escape = FALSE so the color code works
+  kable_styling(full_width = FALSE)</code></pre>
 <table class="table" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <thead>
 <tr>
@@ -831,6 +970,20 @@ pct_walk_diff_65
 </tr>
 </tbody>
 </table>
+<pre class="r fold-hide"><code># --- check VIF: how much is each coefficient&#39;s variance inflated because of the other predictors? --- #
+car::vif(mod3_nb) |&gt; 
+  round(2) |&gt;
+  as_tibble(rownames = &quot;variable&quot;) |&gt; 
+  mutate(
+    across(-variable, \(x) cell_spec(
+    x,
+    # red + bold when |r| &gt; 0.5, except the diagonal (a variable with itself = 1)
+    color = if_else(abs(x) &gt; 5 &amp; x != 1, &quot;red&quot;, &quot;black&quot;),
+    bold  = abs(x) &gt; 5 &amp; x != 1
+  ))) |&gt;
+  rename(&quot;Variance Inflation Factor (VIF)&quot; = &quot;value&quot;) |&gt; 
+  kable(format = &quot;html&quot;, escape = FALSE) |&gt;  # escape = FALSE so the color code works
+  kable_styling(full_width = FALSE)</code></pre>
 <table class="table" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <thead>
 <tr>
@@ -838,7 +991,7 @@ pct_walk_diff_65
 variable
 </th>
 <th style="text-align:left;">
-VIF
+Variance Inflation Factor (VIF)
 </th>
 </tr>
 </thead>
@@ -877,23 +1030,28 @@ pct_walk_diff_65
 </tr>
 </tbody>
 </table>
-<ul>
-<li>Poverty and walking difficulty were highly correlated (r = 0.90), so
-their separate effects in Model 3 could not be distinguished.</li>
-<li>VIF &gt; 5 for pct_poverty_65 and pct_walk_diff shows that the
-separate effects of the latter two in Model 3 should not be
-interpreted.</li>
-</ul>
+<p>After checking the Pearson correlation coefficient (r) the variance
+inflation factor (VIF), it is confirmed that poverty status and walking
+difficulty are highly correlated (r = 0.90), so their separate effects
+in Model 3 (with 4 predictors and 5 coefficients in total) could not be
+distinguished.</p>
+<p>VIF &gt; 5 for <code>pct_poverty_65</code> and
+<code>pct_walk_diff</code> shows that the separate effects of the latter
+two in Model 3 should not be interpreted.</p>
+<p>Even in model 2 with the addition of poverty and living-alone as
+extra predictors, we still don’t see any association between the
+predictors and the fall hospitalization rate.</p>
+<br><br />
+
+<hr>
 </div>
-<div id="quadrant-plot" class="section level3">
-<h3>Quadrant Plot:</h3>
-<div
-id="where-in-nyc-has-a-higher-fall-rate-with-a-lower-access-and-where-has-a-lower-fall-rate-with-a-lower-access"
-class="section level4">
-<h4>Where in NYC has a higher fall rate with a lower access, and where
-has a lower fall rate with a lower access?</h4>
-<div class="plotly html-widget html-fill-item" id="htmlwidget-1102ce171a2257f79228" style="width:672px;height:480px;"></div>
-<script type="application/json" data-for="htmlwidget-1102ce171a2257f79228">{"x":{"data":[{"x":[1.6770350522598989,1.4401220107993877,1.5169121484725374,0.90704834944893953,1.0706871535715261,1.2417874573025109,0.9237131992171671,0.9250502628845062,0.88969700181158751,0.81150198261700335,1.7633189504455427,1.2271306134907876,0.78724343749150738,0.88415414259363878,0.80329015665448666,0.91831143885565591,1.0741158586850277,0.90204143433921891],"y":[1456.680507474158,1341.1853496919009,1383.0186800182844,1615.2956673118731,1539.0313348120665,1692.618921882786,1765.8967179413,1871.4793773440117,1632.0848645619487,1462.0741428875012,1414.5180361629712,1359.4894494689322,1627.314552457387,1488.3375627137575,1546.007895596148,1987.7334396433091,2656.8306759861471,2225.8195294030502],"text":["Financial District (CD1), Manhattan<br>Falls per 100k: 1456.68<br>Exercise Places per 10k seniors: 47.54","Greenwich Village and Soho (CD2), Manhattan<br>Falls per 100k: 1341.19<br>Exercise Places per 10k seniors: 27.55","Midtown (CD5), Manhattan<br>Falls per 100k: 1383.02<br>Exercise Places per 10k seniors: 32.88","Stuyvesant Town and Turtle Bay (CD6), Manhattan<br>Falls per 100k: 1615.3<br>Exercise Places per 10k seniors: 8.07","Upper West Side (CD7), Manhattan<br>Falls per 100k: 1539.03<br>Exercise Places per 10k seniors: 11.77","Central Harlem (CD10), Manhattan<br>Falls per 100k: 1692.62<br>Exercise Places per 10k seniors: 17.45","East Harlem (CD11), Manhattan<br>Falls per 100k: 1765.9<br>Exercise Places per 10k seniors: 8.39","Mott Haven and Melrose (CD1), Bronx<br>Falls per 100k: 1871.48<br>Exercise Places per 10k seniors: 8.41","Hunts Point and Longwood (CD2), Bronx<br>Falls per 100k: 1632.08<br>Exercise Places per 10k seniors: 7.76","Morrisania and Crotona (CD3), Bronx<br>Falls per 100k: 1462.07<br>Exercise Places per 10k seniors: 6.48","Park Slope and Carroll Gardens (CD6), Brooklyn<br>Falls per 100k: 1414.52<br>Exercise Places per 10k seniors: 57.99","Sunset Park (CD7), Brooklyn<br>Falls per 100k: 1359.49<br>Exercise Places per 10k seniors: 16.87","Bay Ridge and Dyker Heights (CD10), Brooklyn<br>Falls per 100k: 1627.31<br>Exercise Places per 10k seniors: 6.13","Ridgewood and Maspeth (CD5), Queens<br>Falls per 100k: 1488.34<br>Exercise Places per 10k seniors: 7.66","Rego Park and Forest Hills (CD6), Queens<br>Falls per 100k: 1546.01<br>Exercise Places per 10k seniors: 6.36","St. George and Stapleton (CD1), Staten Island<br>Falls per 100k: 1987.73<br>Exercise Places per 10k seniors: 8.29","South Beach and Willowbrook (CD2), Staten Island<br>Falls per 100k: 2656.83<br>Exercise Places per 10k seniors: 11.86","Tottenville and Great Kills (CD3), Staten Island<br>Falls per 100k: 2225.82<br>Exercise Places per 10k seniors: 7.98"],"type":"scatter","mode":"markers","marker":{"autocolorscale":false,"color":"rgba(153,153,153,1)","opacity":1,"size":7.559055118110237,"symbol":"circle","line":{"width":1.8897637795275593,"color":"rgba(153,153,153,1)"}},"hoveron":"points","name":"High falls, high access","legendgroup":"High falls, high access","showlegend":true,"xaxis":"x","yaxis":"y","hoverinfo":"text","frame":null},{"x":[0.69136057772415394,0.51432411682535883,0.57290501580284969,0.4035803871725353,0.63901575257006282,0.65843948358707993,0.59495782710037715,0.46995004501842419,0.66014450529672852,0.62194462015356633,0.64533894639037126,0.73109795885752205],"y":[1487.17460945061,1679.9147210423043,1706.8179802012078,1494.2814281789651,1867.2259045600513,1917.4391011426849,2077.7426259008603,1598.5283159695075,1433.6242162583119,1314.2857988331716,1439.538786179736,1494.5739922734415],"text":["Upper East Side (CD8), Manhattan<br>Falls per 100k: 1487.17<br>Exercise Places per 10k seniors: 4.91","Belmont and East Tremont (CD6), Bronx<br>Falls per 100k: 1679.91<br>Exercise Places per 10k seniors: 3.27","Kingsbridge Heights and Bedford (CD7), Bronx<br>Falls per 100k: 1706.82<br>Exercise Places per 10k seniors: 3.74","Riverdale and Fieldston (CD8), Bronx<br>Falls per 100k: 1494.28<br>Exercise Places per 10k seniors: 2.53","Parkchester and Soundview (CD9), Bronx<br>Falls per 100k: 1867.23<br>Exercise Places per 10k seniors: 4.36","Throgs Neck and Co-op City (CD10), Bronx<br>Falls per 100k: 1917.44<br>Exercise Places per 10k seniors: 4.55","Morris Park and Bronxdale (CD11), Bronx<br>Falls per 100k: 2077.74<br>Exercise Places per 10k seniors: 3.94","Williamsbridge and Baychester (CD12), Bronx<br>Falls per 100k: 1598.53<br>Exercise Places per 10k seniors: 2.95","Coney Island (CD13), Brooklyn<br>Falls per 100k: 1433.62<br>Exercise Places per 10k seniors: 4.57","Sheepshead Bay (CD15), Brooklyn<br>Falls per 100k: 1314.29<br>Exercise Places per 10k seniors: 4.19","Kew Gardens and Woodhaven (CD9), Queens<br>Falls per 100k: 1439.54<br>Exercise Places per 10k seniors: 4.42","Rockaway and Broad Channel (CD14), Queens<br>Falls per 100k: 1494.57<br>Exercise Places per 10k seniors: 5.38"],"type":"scatter","mode":"markers","marker":{"autocolorscale":false,"color":"rgba(187,0,47,1)","opacity":1,"size":7.559055118110237,"symbol":"circle","line":{"width":1.8897637795275593,"color":"rgba(187,0,47,1)"}},"hoveron":"points","name":"High falls, low access","legendgroup":"High falls, low access","showlegend":true,"xaxis":"x","yaxis":"y","hoverinfo":"text","frame":null},{"x":[1.0272602675046136,1.1198443525371806,0.79290135373213044,1.2864763283227851,1.4829452375479446,1.1103628673117716,0.89445115455294499,1.1095452893066,0.90224008466822048,1.0250463516555686,1.1240451410977144,1.0227161341987425],"y":[1123.7534202728011,1257.8024618532995,1202.9055729823997,1060.0646619489607,999.75815612287499,824.13741974861875,1178.1086283176453,935.14838504514319,1087.5538138223048,1057.6011726040922,1095.4014614894031,898.85016239906986],"text":["Lower East Side and Chinatown (CD3), Manhattan<br>Falls per 100k: 1123.75<br>Exercise Places per 10k seniors: 10.65","Clinton and Chelsea (CD4), Manhattan<br>Falls per 100k: 1257.8<br>Exercise Places per 10k seniors: 13.18","Washington Heights and Inwood (CD12), Manhattan<br>Falls per 100k: 1202.91<br>Exercise Places per 10k seniors: 6.21","Greenpoint and Williamsburg (CD1), Brooklyn<br>Falls per 100k: 1060.06<br>Exercise Places per 10k seniors: 19.34","Fort Greene and Brooklyn Heights (CD2), Brooklyn<br>Falls per 100k: 999.76<br>Exercise Places per 10k seniors: 30.41","Bedford Stuyvesant (CD3), Brooklyn<br>Falls per 100k: 824.14<br>Exercise Places per 10k seniors: 12.89","Bushwick (CD4), Brooklyn<br>Falls per 100k: 1178.11<br>Exercise Places per 10k seniors: 7.84","Crown Heights and Prospect Heights (CD8), Brooklyn<br>Falls per 100k: 935.15<br>Exercise Places per 10k seniors: 12.87","Flatbush and Midwood (CD14), Brooklyn<br>Falls per 100k: 1087.55<br>Exercise Places per 10k seniors: 7.98","Brownsville (CD16), Brooklyn<br>Falls per 100k: 1057.6<br>Exercise Places per 10k seniors: 10.59","Long Island City and Astoria (CD1), Queens<br>Falls per 100k: 1095.4<br>Exercise Places per 10k seniors: 13.31","Woodside and Sunnyside (CD2), Queens<br>Falls per 100k: 898.85<br>Exercise Places per 10k seniors: 10.54"],"type":"scatter","mode":"markers","marker":{"autocolorscale":false,"color":"rgba(217,217,217,1)","opacity":1,"size":7.559055118110237,"symbol":"circle","line":{"width":1.8897637795275593,"color":"rgba(217,217,217,1)"}},"hoveron":"points","name":"Low falls, high access","legendgroup":"Low falls, high access","showlegend":true,"xaxis":"x","yaxis":"y","hoverinfo":"text","frame":null},{"x":[0.65836297928326093,0.66313109095076161,0.70703619280131225,0.57840659528722937,0.73253809202403253,0.46864055737406435,0.4881163602744556,0.049072368851713982,0.48827016381656113,0.70582842858234562,0.36010058893353541,0.43921404611584508,0.73120533029341661,0.57617507234101917,0.58754216709140306,0.69413002037918103,0.22317672472713029],"y":[1259.4191488230356,1157.8947381040759,1168.1628114245966,1164.16961948986,963.92029332119398,1100.3026516388379,1138.460807753979,738.95212844194793,1155.964121167837,1115.164780793858,1224.3704983479458,1087.7322065821793,1201.5824146831717,1279.1558714756029,673.89202640597523,967.57759829107204,742.26621703944318],"text":["Morningside Heights and Hamilton Heights (CD9), Manhattan<br>Falls per 100k: 1259.42<br>Exercise Places per 10k seniors: 4.55","Highbridge and Concourse (CD4), Bronx<br>Falls per 100k: 1157.89<br>Exercise Places per 10k seniors: 4.6","Fordham and University Heights (CD5), Bronx<br>Falls per 100k: 1168.16<br>Exercise Places per 10k seniors: 5.09","East New York and Starrett City (CD5), Brooklyn<br>Falls per 100k: 1164.17<br>Exercise Places per 10k seniors: 3.79","South Crown Heights and Lefferts Gardens (CD9), Brooklyn<br>Falls per 100k: 963.92<br>Exercise Places per 10k seniors: 5.4","Bensonhurst (CD11), Brooklyn<br>Falls per 100k: 1100.3<br>Exercise Places per 10k seniors: 2.94","Borough Park (CD12), Brooklyn<br>Falls per 100k: 1138.46<br>Exercise Places per 10k seniors: 3.08","East Flatbush (CD17), Brooklyn<br>Falls per 100k: 738.95<br>Exercise Places per 10k seniors: 1.12","Flatlands and Canarsie (CD18), Brooklyn<br>Falls per 100k: 1155.96<br>Exercise Places per 10k seniors: 3.08","Jackson Heights (CD3), Queens<br>Falls per 100k: 1115.16<br>Exercise Places per 10k seniors: 5.08","Elmhurst and Corona (CD4), Queens<br>Falls per 100k: 1224.37<br>Exercise Places per 10k seniors: 2.29","Flushing and Whitestone (CD7), Queens<br>Falls per 100k: 1087.73<br>Exercise Places per 10k seniors: 2.75","Hillcrest and Fresh Meadows (CD8), Queens<br>Falls per 100k: 1201.58<br>Exercise Places per 10k seniors: 5.39","South Ozone Park and Howard Beach (CD10), Queens<br>Falls per 100k: 1279.16<br>Exercise Places per 10k seniors: 3.77","Bayside and Little Neck (CD11), Queens<br>Falls per 100k: 673.89<br>Exercise Places per 10k seniors: 3.87","Jamaica and Hollis (CD12), Queens<br>Falls per 100k: 967.58<br>Exercise Places per 10k seniors: 4.94","Queens Village (CD13), Queens<br>Falls per 100k: 742.27<br>Exercise Places per 10k seniors: 1.67"],"type":"scatter","mode":"markers","marker":{"autocolorscale":false,"color":"rgba(191,191,191,1)","opacity":1,"size":7.559055118110237,"symbol":"circle","line":{"width":1.8897637795275593,"color":"rgba(191,191,191,1)"}},"hoveron":"points","name":"Low falls, low access","legendgroup":"Low falls, low access","showlegend":true,"xaxis":"x","yaxis":"y","hoverinfo":"text","frame":null},{"x":[0.78724343749150738,0.78724343749150738],"y":[574.74509392696666,2755.9776084651558],"text":"","type":"scatter","mode":"lines","line":{"width":1.8897637795275593,"color":"rgba(127,127,127,1)","dash":"dash"},"hoveron":"points","showlegend":false,"xaxis":"x","yaxis":"y","hoverinfo":"text","frame":null},{"x":[-0.036639960227977456,1.8490312795252342],"y":[1314.2857988331716,1314.2857988331716],"text":"","type":"scatter","mode":"lines","line":{"width":1.8897637795275593,"color":"rgba(127,127,127,1)","dash":"dash"},"hoveron":"points","showlegend":false,"xaxis":"x","yaxis":"y","hoverinfo":"text","frame":null}],"layout":{"margin":{"t":23.305936073059364,"r":7.3059360730593621,"b":37.260273972602747,"l":48.949771689497723},"paper_bgcolor":"rgba(255,255,255,1)","font":{"color":"rgba(0,0,0,1)","family":"","size":14.611872146118724},"xaxis":{"domain":[0,1],"automargin":true,"type":"linear","autorange":false,"range":[-0.036639960227977456,1.8490312795252342],"tickmode":"array","ticktext":["1","3","10","30"],"tickvals":[0,0.47712125471966249,1,1.4771212547196624],"categoryorder":"array","categoryarray":["1","3","10","30"],"nticks":null,"ticks":"","tickcolor":null,"ticklen":3.6529680365296811,"tickwidth":0,"showticklabels":true,"tickfont":{"color":"rgba(77,77,77,1)","family":"","size":11.68949771689498},"tickangle":-0,"showline":false,"linecolor":null,"linewidth":0,"showgrid":true,"gridcolor":"rgba(235,235,235,1)","gridwidth":0.66417600664176002,"zeroline":false,"anchor":"y","title":{"text":"Exercise places per 10,000 adults 65+ (log scale)","font":{"color":"rgba(0,0,0,1)","family":"","size":14.611872146118724}},"hoverformat":".2f"},"yaxis":{"domain":[0,1],"automargin":true,"type":"linear","autorange":false,"range":[574.74509392696666,2755.9776084651558],"tickmode":"array","ticktext":["1000","1500","2000","2500"],"tickvals":[1000,1500,2000,2500],"categoryorder":"array","categoryarray":["1000","1500","2000","2500"],"nticks":null,"ticks":"","tickcolor":null,"ticklen":3.6529680365296811,"tickwidth":0,"showticklabels":true,"tickfont":{"color":"rgba(77,77,77,1)","family":"","size":11.68949771689498},"tickangle":-0,"showline":false,"linecolor":null,"linewidth":0,"showgrid":true,"gridcolor":"rgba(235,235,235,1)","gridwidth":0.66417600664176002,"zeroline":false,"anchor":"x","title":{"text":"Fall hospitalizations per 100,000 (65+, 2019–2023)","font":{"color":"rgba(0,0,0,1)","family":"","size":14.611872146118724}},"hoverformat":".2f"},"shapes":[],"showlegend":true,"legend":{"bgcolor":null,"bordercolor":null,"borderwidth":0,"font":{"color":"rgba(0,0,0,1)","family":"","size":11.68949771689498},"title":{"text":"","font":{"color":"rgba(0,0,0,1)","family":"","size":14.611872146118724}}},"hovermode":"closest","barmode":"relative","autosize":true,"height":500},"config":{"doubleClick":"reset","modeBarButtonsToAdd":["hoverclosest","hovercompare"],"showSendToCloud":false},"source":"A","attrs":{"1203d4ea220d":{"x":{},"y":{},"colour":{},"text":{},"type":"scatter"},"1203d27618600":{"xintercept":{}},"1203d73a47e32":{"yintercept":{}}},"cur_data":"1203d4ea220d","visdat":{"1203d4ea220d":["function (y) ","x"],"1203d27618600":["function (y) ","x"],"1203d73a47e32":["function (y) ","x"]},"highlight":{"on":"plotly_click","persistent":false,"dynamic":false,"selectize":false,"opacityDim":0.20000000000000001,"selected":{"opacity":1},"debounce":0},"shinyEvents":["plotly_hover","plotly_click","plotly_selected","plotly_relayout","plotly_brushed","plotly_brushing","plotly_clickannotation","plotly_doubleclick","plotly_deselect","plotly_afterplot","plotly_sunburstclick"],"base_url":"https://plot.ly"},"evals":[],"jsHooks":[]}</script>
+<div id="falls-and-access-across-nyc-where-do-the-gaps-lie"
+class="section level3">
+<h3>Falls and Access Across NYC: Where Do the Gaps Lie?</h3>
+<p>Where in NYC has a higher fall rate with a lower access, and where
+has a lower fall rate with a lower access?</p>
+<div class="plotly html-widget html-fill-item" id="htmlwidget-7af96d540c962f2186ad" style="width:672px;height:480px;"></div>
+<script type="application/json" data-for="htmlwidget-7af96d540c962f2186ad">{"x":{"data":[{"x":[1.6770350522598989,1.4401220107993877,1.5169121484725374,0.90704834944893953,1.0706871535715261,1.2417874573025109,0.9237131992171671,0.9250502628845062,0.88969700181158751,0.81150198261700335,1.7633189504455427,1.2271306134907876,0.78724343749150738,0.88415414259363878,0.80329015665448666,0.91831143885565591,1.0741158586850277,0.90204143433921891],"y":[1456.680507474158,1341.1853496919009,1383.0186800182844,1615.2956673118731,1539.0313348120665,1692.618921882786,1765.8967179413,1871.4793773440117,1632.0848645619487,1462.0741428875012,1414.5180361629712,1359.4894494689322,1627.314552457387,1488.3375627137575,1546.007895596148,1987.7334396433091,2656.8306759861471,2225.8195294030502],"text":["Financial District (CD1), Manhattan<br>Falls per 100k: 1456.68<br>Exercise Places per 10k seniors: 47.54","Greenwich Village and Soho (CD2), Manhattan<br>Falls per 100k: 1341.19<br>Exercise Places per 10k seniors: 27.55","Midtown (CD5), Manhattan<br>Falls per 100k: 1383.02<br>Exercise Places per 10k seniors: 32.88","Stuyvesant Town and Turtle Bay (CD6), Manhattan<br>Falls per 100k: 1615.3<br>Exercise Places per 10k seniors: 8.07","Upper West Side (CD7), Manhattan<br>Falls per 100k: 1539.03<br>Exercise Places per 10k seniors: 11.77","Central Harlem (CD10), Manhattan<br>Falls per 100k: 1692.62<br>Exercise Places per 10k seniors: 17.45","East Harlem (CD11), Manhattan<br>Falls per 100k: 1765.9<br>Exercise Places per 10k seniors: 8.39","Mott Haven and Melrose (CD1), Bronx<br>Falls per 100k: 1871.48<br>Exercise Places per 10k seniors: 8.41","Hunts Point and Longwood (CD2), Bronx<br>Falls per 100k: 1632.08<br>Exercise Places per 10k seniors: 7.76","Morrisania and Crotona (CD3), Bronx<br>Falls per 100k: 1462.07<br>Exercise Places per 10k seniors: 6.48","Park Slope and Carroll Gardens (CD6), Brooklyn<br>Falls per 100k: 1414.52<br>Exercise Places per 10k seniors: 57.99","Sunset Park (CD7), Brooklyn<br>Falls per 100k: 1359.49<br>Exercise Places per 10k seniors: 16.87","Bay Ridge and Dyker Heights (CD10), Brooklyn<br>Falls per 100k: 1627.31<br>Exercise Places per 10k seniors: 6.13","Ridgewood and Maspeth (CD5), Queens<br>Falls per 100k: 1488.34<br>Exercise Places per 10k seniors: 7.66","Rego Park and Forest Hills (CD6), Queens<br>Falls per 100k: 1546.01<br>Exercise Places per 10k seniors: 6.36","St. George and Stapleton (CD1), Staten Island<br>Falls per 100k: 1987.73<br>Exercise Places per 10k seniors: 8.29","South Beach and Willowbrook (CD2), Staten Island<br>Falls per 100k: 2656.83<br>Exercise Places per 10k seniors: 11.86","Tottenville and Great Kills (CD3), Staten Island<br>Falls per 100k: 2225.82<br>Exercise Places per 10k seniors: 7.98"],"type":"scatter","mode":"markers","marker":{"autocolorscale":false,"color":"rgba(153,153,153,1)","opacity":1,"size":7.559055118110237,"symbol":"circle","line":{"width":1.8897637795275593,"color":"rgba(153,153,153,1)"}},"hoveron":"points","name":"High falls, high access","legendgroup":"High falls, high access","showlegend":true,"xaxis":"x","yaxis":"y","hoverinfo":"text","frame":null},{"x":[0.69136057772415394,0.51432411682535883,0.57290501580284969,0.4035803871725353,0.63901575257006282,0.65843948358707993,0.59495782710037715,0.46995004501842419,0.66014450529672852,0.62194462015356633,0.64533894639037126,0.73109795885752205],"y":[1487.17460945061,1679.9147210423043,1706.8179802012078,1494.2814281789651,1867.2259045600513,1917.4391011426849,2077.7426259008603,1598.5283159695075,1433.6242162583119,1314.2857988331716,1439.538786179736,1494.5739922734415],"text":["Upper East Side (CD8), Manhattan<br>Falls per 100k: 1487.17<br>Exercise Places per 10k seniors: 4.91","Belmont and East Tremont (CD6), Bronx<br>Falls per 100k: 1679.91<br>Exercise Places per 10k seniors: 3.27","Kingsbridge Heights and Bedford (CD7), Bronx<br>Falls per 100k: 1706.82<br>Exercise Places per 10k seniors: 3.74","Riverdale and Fieldston (CD8), Bronx<br>Falls per 100k: 1494.28<br>Exercise Places per 10k seniors: 2.53","Parkchester and Soundview (CD9), Bronx<br>Falls per 100k: 1867.23<br>Exercise Places per 10k seniors: 4.36","Throgs Neck and Co-op City (CD10), Bronx<br>Falls per 100k: 1917.44<br>Exercise Places per 10k seniors: 4.55","Morris Park and Bronxdale (CD11), Bronx<br>Falls per 100k: 2077.74<br>Exercise Places per 10k seniors: 3.94","Williamsbridge and Baychester (CD12), Bronx<br>Falls per 100k: 1598.53<br>Exercise Places per 10k seniors: 2.95","Coney Island (CD13), Brooklyn<br>Falls per 100k: 1433.62<br>Exercise Places per 10k seniors: 4.57","Sheepshead Bay (CD15), Brooklyn<br>Falls per 100k: 1314.29<br>Exercise Places per 10k seniors: 4.19","Kew Gardens and Woodhaven (CD9), Queens<br>Falls per 100k: 1439.54<br>Exercise Places per 10k seniors: 4.42","Rockaway and Broad Channel (CD14), Queens<br>Falls per 100k: 1494.57<br>Exercise Places per 10k seniors: 5.38"],"type":"scatter","mode":"markers","marker":{"autocolorscale":false,"color":"rgba(187,0,47,1)","opacity":1,"size":7.559055118110237,"symbol":"circle","line":{"width":1.8897637795275593,"color":"rgba(187,0,47,1)"}},"hoveron":"points","name":"High falls, low access","legendgroup":"High falls, low access","showlegend":true,"xaxis":"x","yaxis":"y","hoverinfo":"text","frame":null},{"x":[1.0272602675046136,1.1198443525371806,0.79290135373213044,1.2864763283227851,1.4829452375479446,1.1103628673117716,0.89445115455294499,1.1095452893066,0.90224008466822048,1.0250463516555686,1.1240451410977144,1.0227161341987425],"y":[1123.7534202728011,1257.8024618532995,1202.9055729823997,1060.0646619489607,999.75815612287499,824.13741974861875,1178.1086283176453,935.14838504514319,1087.5538138223048,1057.6011726040922,1095.4014614894031,898.85016239906986],"text":["Lower East Side and Chinatown (CD3), Manhattan<br>Falls per 100k: 1123.75<br>Exercise Places per 10k seniors: 10.65","Clinton and Chelsea (CD4), Manhattan<br>Falls per 100k: 1257.8<br>Exercise Places per 10k seniors: 13.18","Washington Heights and Inwood (CD12), Manhattan<br>Falls per 100k: 1202.91<br>Exercise Places per 10k seniors: 6.21","Greenpoint and Williamsburg (CD1), Brooklyn<br>Falls per 100k: 1060.06<br>Exercise Places per 10k seniors: 19.34","Fort Greene and Brooklyn Heights (CD2), Brooklyn<br>Falls per 100k: 999.76<br>Exercise Places per 10k seniors: 30.41","Bedford Stuyvesant (CD3), Brooklyn<br>Falls per 100k: 824.14<br>Exercise Places per 10k seniors: 12.89","Bushwick (CD4), Brooklyn<br>Falls per 100k: 1178.11<br>Exercise Places per 10k seniors: 7.84","Crown Heights and Prospect Heights (CD8), Brooklyn<br>Falls per 100k: 935.15<br>Exercise Places per 10k seniors: 12.87","Flatbush and Midwood (CD14), Brooklyn<br>Falls per 100k: 1087.55<br>Exercise Places per 10k seniors: 7.98","Brownsville (CD16), Brooklyn<br>Falls per 100k: 1057.6<br>Exercise Places per 10k seniors: 10.59","Long Island City and Astoria (CD1), Queens<br>Falls per 100k: 1095.4<br>Exercise Places per 10k seniors: 13.31","Woodside and Sunnyside (CD2), Queens<br>Falls per 100k: 898.85<br>Exercise Places per 10k seniors: 10.54"],"type":"scatter","mode":"markers","marker":{"autocolorscale":false,"color":"rgba(217,217,217,1)","opacity":1,"size":7.559055118110237,"symbol":"circle","line":{"width":1.8897637795275593,"color":"rgba(217,217,217,1)"}},"hoveron":"points","name":"Low falls, high access","legendgroup":"Low falls, high access","showlegend":true,"xaxis":"x","yaxis":"y","hoverinfo":"text","frame":null},{"x":[0.65836297928326093,0.66313109095076161,0.70703619280131225,0.57840659528722937,0.73253809202403253,0.46864055737406435,0.4881163602744556,0.049072368851713982,0.48827016381656113,0.70582842858234562,0.36010058893353541,0.43921404611584508,0.73120533029341661,0.57617507234101917,0.58754216709140306,0.69413002037918103,0.22317672472713029],"y":[1259.4191488230356,1157.8947381040759,1168.1628114245966,1164.16961948986,963.92029332119398,1100.3026516388379,1138.460807753979,738.95212844194793,1155.964121167837,1115.164780793858,1224.3704983479458,1087.7322065821793,1201.5824146831717,1279.1558714756029,673.89202640597523,967.57759829107204,742.26621703944318],"text":["Morningside Heights and Hamilton Heights (CD9), Manhattan<br>Falls per 100k: 1259.42<br>Exercise Places per 10k seniors: 4.55","Highbridge and Concourse (CD4), Bronx<br>Falls per 100k: 1157.89<br>Exercise Places per 10k seniors: 4.6","Fordham and University Heights (CD5), Bronx<br>Falls per 100k: 1168.16<br>Exercise Places per 10k seniors: 5.09","East New York and Starrett City (CD5), Brooklyn<br>Falls per 100k: 1164.17<br>Exercise Places per 10k seniors: 3.79","South Crown Heights and Lefferts Gardens (CD9), Brooklyn<br>Falls per 100k: 963.92<br>Exercise Places per 10k seniors: 5.4","Bensonhurst (CD11), Brooklyn<br>Falls per 100k: 1100.3<br>Exercise Places per 10k seniors: 2.94","Borough Park (CD12), Brooklyn<br>Falls per 100k: 1138.46<br>Exercise Places per 10k seniors: 3.08","East Flatbush (CD17), Brooklyn<br>Falls per 100k: 738.95<br>Exercise Places per 10k seniors: 1.12","Flatlands and Canarsie (CD18), Brooklyn<br>Falls per 100k: 1155.96<br>Exercise Places per 10k seniors: 3.08","Jackson Heights (CD3), Queens<br>Falls per 100k: 1115.16<br>Exercise Places per 10k seniors: 5.08","Elmhurst and Corona (CD4), Queens<br>Falls per 100k: 1224.37<br>Exercise Places per 10k seniors: 2.29","Flushing and Whitestone (CD7), Queens<br>Falls per 100k: 1087.73<br>Exercise Places per 10k seniors: 2.75","Hillcrest and Fresh Meadows (CD8), Queens<br>Falls per 100k: 1201.58<br>Exercise Places per 10k seniors: 5.39","South Ozone Park and Howard Beach (CD10), Queens<br>Falls per 100k: 1279.16<br>Exercise Places per 10k seniors: 3.77","Bayside and Little Neck (CD11), Queens<br>Falls per 100k: 673.89<br>Exercise Places per 10k seniors: 3.87","Jamaica and Hollis (CD12), Queens<br>Falls per 100k: 967.58<br>Exercise Places per 10k seniors: 4.94","Queens Village (CD13), Queens<br>Falls per 100k: 742.27<br>Exercise Places per 10k seniors: 1.67"],"type":"scatter","mode":"markers","marker":{"autocolorscale":false,"color":"rgba(191,191,191,1)","opacity":1,"size":7.559055118110237,"symbol":"circle","line":{"width":1.8897637795275593,"color":"rgba(191,191,191,1)"}},"hoveron":"points","name":"Low falls, low access","legendgroup":"Low falls, low access","showlegend":true,"xaxis":"x","yaxis":"y","hoverinfo":"text","frame":null},{"x":[0.78724343749150738,0.78724343749150738],"y":[574.74509392696666,2755.9776084651558],"text":"","type":"scatter","mode":"lines","line":{"width":1.8897637795275593,"color":"rgba(127,127,127,1)","dash":"dash"},"hoveron":"points","showlegend":false,"xaxis":"x","yaxis":"y","hoverinfo":"text","frame":null},{"x":[-0.036639960227977456,1.8490312795252342],"y":[1314.2857988331716,1314.2857988331716],"text":"","type":"scatter","mode":"lines","line":{"width":1.8897637795275593,"color":"rgba(127,127,127,1)","dash":"dash"},"hoveron":"points","showlegend":false,"xaxis":"x","yaxis":"y","hoverinfo":"text","frame":null}],"layout":{"margin":{"t":23.305936073059364,"r":7.3059360730593621,"b":37.260273972602747,"l":48.949771689497723},"paper_bgcolor":"rgba(255,255,255,1)","font":{"color":"rgba(0,0,0,1)","family":"","size":14.611872146118724},"xaxis":{"domain":[0,1],"automargin":true,"type":"linear","autorange":false,"range":[-0.036639960227977456,1.8490312795252342],"tickmode":"array","ticktext":["1","3","10","30"],"tickvals":[0,0.47712125471966249,1,1.4771212547196624],"categoryorder":"array","categoryarray":["1","3","10","30"],"nticks":null,"ticks":"","tickcolor":null,"ticklen":3.6529680365296811,"tickwidth":0,"showticklabels":true,"tickfont":{"color":"rgba(77,77,77,1)","family":"","size":11.68949771689498},"tickangle":-0,"showline":false,"linecolor":null,"linewidth":0,"showgrid":true,"gridcolor":"rgba(235,235,235,1)","gridwidth":0.66417600664176002,"zeroline":false,"anchor":"y","title":{"text":"Exercise places per 10,000 adults 65+ (log scale)","font":{"color":"rgba(0,0,0,1)","family":"","size":14.611872146118724}},"hoverformat":".2f"},"yaxis":{"domain":[0,1],"automargin":true,"type":"linear","autorange":false,"range":[574.74509392696666,2755.9776084651558],"tickmode":"array","ticktext":["1000","1500","2000","2500"],"tickvals":[1000,1500,2000,2500],"categoryorder":"array","categoryarray":["1000","1500","2000","2500"],"nticks":null,"ticks":"","tickcolor":null,"ticklen":3.6529680365296811,"tickwidth":0,"showticklabels":true,"tickfont":{"color":"rgba(77,77,77,1)","family":"","size":11.68949771689498},"tickangle":-0,"showline":false,"linecolor":null,"linewidth":0,"showgrid":true,"gridcolor":"rgba(235,235,235,1)","gridwidth":0.66417600664176002,"zeroline":false,"anchor":"x","title":{"text":"Fall hospitalizations per 100,000 (65+, 2019–2023)","font":{"color":"rgba(0,0,0,1)","family":"","size":14.611872146118724}},"hoverformat":".2f"},"shapes":[],"showlegend":true,"legend":{"bgcolor":null,"bordercolor":null,"borderwidth":0,"font":{"color":"rgba(0,0,0,1)","family":"","size":11.68949771689498},"title":{"text":"","font":{"color":"rgba(0,0,0,1)","family":"","size":14.611872146118724}}},"hovermode":"closest","barmode":"relative","autosize":true,"height":500},"config":{"doubleClick":"reset","modeBarButtonsToAdd":["hoverclosest","hovercompare"],"showSendToCloud":false},"source":"A","attrs":{"1203d4ea220d":{"x":{},"y":{},"colour":{},"text":{},"type":"scatter"},"1203d27618600":{"xintercept":{}},"1203d73a47e32":{"yintercept":{}}},"cur_data":"1203d4ea220d","visdat":{"1203d4ea220d":["function (y) ","x"],"1203d27618600":["function (y) ","x"],"1203d73a47e32":["function (y) ","x"]},"highlight":{"on":"plotly_click","persistent":false,"dynamic":false,"selectize":false,"opacityDim":0.20000000000000001,"selected":{"opacity":1},"debounce":0},"shinyEvents":["plotly_hover","plotly_click","plotly_selected","plotly_relayout","plotly_brushed","plotly_brushing","plotly_clickannotation","plotly_doubleclick","plotly_deselect","plotly_afterplot","plotly_sunburstclick"],"base_url":"https://plot.ly"},"evals":[],"jsHooks":[]}</script>
 <p style="color: #6c757d; font-size: 0.9em; font-style: italic; text-align: center; margin-top: 8px;">
 <p class="fig-caption">
 Figure 3: Quadrant Plot of Fall Hospitalization Rate v.s. Exercise
@@ -904,6 +1062,18 @@ Places.
 <p>
 <strong>Low fall rate, Low access:</strong>
 </p>
+<pre class="r fold-hide"><code>quad_df &lt;- read_csv(here(&quot;data_import&quot;, &quot;fall_prevention&quot;, &quot;processed&quot;, &quot;quad_master_20261207.csv&quot;))
+quad_df |&gt;
+  filter(quadrant == &quot;Low falls, low access&quot;) |&gt;
+  select(borough, falls_rate, total_per_10k, falls_n, pop65_yrs, cd_label) |&gt; 
+  group_by(borough) |&gt; 
+  summarise(
+  count             = n(),                        
+  pooled_falls_rate = sum(falls_n) / sum(pop65_yrs) * 100000,   # all seniors in the group
+  mean_site_per_10k = mean(total_per_10k)
+) |&gt; 
+  arrange(desc(count)) |&gt; 
+  knitr::kable()</code></pre>
 <table>
 <thead>
 <tr class="header">
@@ -940,15 +1110,12 @@ Places.
 </tr>
 </tbody>
 </table>
-<ul>
-<li>Bronx has the higher falls with lower access to exercise
-places.<br />
-</li>
-<li>Of the 17 districts with lower fall rates and lower access to
+<p>Across NYC, Bronx has a higher falls with lower access to exercise
+places, so maybe adding more senior centers and public access to
+exercise places might reduce fall hospitalization rate.</p>
+<p>Of the 17 districts with lower fall rates and lower access to
 exercise sites, 14 were in Queens and Brooklyn (8 of Queens’ 14
-districts); none were in Staten Island.</li>
-</ul>
-</div>
+districts); none were in Staten Island.</p>
 </div>
 
 
@@ -986,6 +1153,11 @@ $(document).ready(function () {
 </script>
 
 <!-- code folding -->
+<script>
+$(document).ready(function () {
+  window.initializeCodeFolding("show" === "show");
+});
+</script>
 
 <script>
 $(document).ready(function ()  {

@@ -6,6 +6,7 @@
 /* --- Colour & font variables, colour-blind friendly--- */
 :root {
   --font-main: Arial, Helvetica, sans-serif;
+  --font-code: Menlo, Consolas, "Courier New", monospace;
 
   --bg-color: #ffffff;       /* plain white page */
   --text-color: #222222;     /* body text: soft black, 15.9:1 on white */
@@ -57,8 +58,13 @@ body, p, li, td, th, table, caption, label, input, select, textarea, button,
 h1, h2, h3, h4, h5, h6, .title, .subtitle, .author, .date,
 .navbar, .navbar-brand, .navbar-nav, .dropdown-menu,
 .tocify, .list-group-item, .btn, .footer, .caption, figcaption,
-pre, code, kbd, samp, .dataTables_wrapper {
+.dataTables_wrapper {
   font-family: var(--font-main) !important;
+}
+
+/* Code (inline `code`, code chunks, R output) stays monospace */
+pre, code, kbd, samp {
+  font-family: var(--font-code) !important;
 }
 
 /* Responsive tables */
