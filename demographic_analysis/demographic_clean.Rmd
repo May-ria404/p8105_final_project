@@ -253,4 +253,43 @@ summary(nyc_acs_clean)
 
 colSums(is.na(nyc_acs_clean))
 ```
+Combine the data with population data
+```{r}
+population_by_age_and_sex <- readRDS(
+  here::here("descriptive_gym_analysis",
+             "population_by_age_and_sex.rds")
+)
 
+population_by_age <- readRDS(
+  here::here("descriptive_gym_analysis",
+             "population_by_age.rds")
+)
+```
+
+```{r}
+population_total <- population_by_age |>
+  filter(category == "total") |>
+  select(
+    GEOID,
+    borough,
+    total_population = estimate,
+    population_moe = moe
+  )
+
+population_total <- population_total |>
+  mutate(
+    borough = stringr::str_trim(borough)
+  )
+```
+
+```{r}
+nyc_acs_analysis <- nyc_acs_clean |>
+  select(
+    -estimate_total_population.x,
+    -estimate_total_population.y
+  ) |>
+  left_join(
+    population_total,
+    by = "GEOID"
+  )
+```
