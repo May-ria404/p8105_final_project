@@ -1,0 +1,501 @@
+---
+title: "Fitness Facilities Across NYC"
+output:
+  html_document:
+    toc: TRUE
+    toc_float: TRUE
+    self_contained: FALSE
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, 
+                      warning = FALSE, 
+                      message = FALSE, 
+                      fig.width = 10,
+                      fig.height = 6)
+
+library(tidyverse)
+library(sf)
+library(ggplot2)
+library(leaflet)
+library(patchwork)
+library(here)
+library(tidycensus)
+library(htmltools)
+library(knitr)
+```
+
+
+In this section, you will find answers to the following questions:
+
+1. How are fitness facilities distributed across NYC?
+
+2. Where are the top 8 gym chains located, and how many locations does each have?
+
+3. What is the density of fitness facilities in each NYC neighborhood?
+
+```{r load-data}
+gym_clean = readRDS("descriptive_gym_analysis/gym_clean.rds")
+tract_geo = readRDS("descriptive_gym_analysis/tract_geo.rds")
+boro_sf = st_read("data_import/Borough_Boundaries_20261204.geojson", 
+                  quiet = T)
+nta_sf = st_read("data_import/2020_Neighborhood_Tabulation_Areas_(NTAs)_20261126.geojson", 
+                 quiet = T)
+population_by_age = readRDS("descriptive_gym_analysis/population_by_age.rds")
+
+gym_sf = gym_clean |>
+  st_as_sf(coords = c("lon","lat"), 
+           crs = 4326,
+           remove = F)
+
+boro_gym_count = gym_sf |>
+  st_join(boro_sf |> select(boroname), join = st_within)|>
+  st_drop_geometry()|>
+  count(boroname, name = "n_facilities")|>
+  complete(
+    boroname = c("Bronx", "Brooklyn","Manhattan","Queens","Staten Island"),
+    fill = list(facilites = 0)
+  )
+```
+
+## Fitness Facilities Across Boroughs
+
+```{r borough-map-and-count}
+map_plot = ggplot()+
+  geom_sf(
+    data = boro_sf,
+    aes(fill = boroname),
+    color = "black",
+    linewidth = .4
+  )+
+  scale_fill_manual(
+    name = "Borough",
+    values = c(
+      "Bronx" = "#8DB7D8",
+      "Brooklyn" = "#547FA8",
+      "Manhattan" = "#B5A5D5",
+      "Queens" = "#78B9B9",
+      "Staten Island" = "#E1ABB2"
+    )
+  )+
+  geom_sf(
+    data = nta_sf,
+    fill = NA,
+    color = "gray40",
+    linewidth = .2
+  )+
+  geom_sf(
+    data = gym_sf,
+    aes(color = "Fitness facilities"),
+    size = .5,
+    alpha = .7
+  )+
+  scale_color_manual(
+    name = "",
+    values = c("Fitness facilities" = "red4")
+  )+
+  labs(
+    title = "Fitness facilities across NYC boroughs",
+    x = "Longitude",
+    y = "Latitude"
+  )+
+  theme_minimal()+
+  theme(
+    legend.position = "bottom",
+    panel.grid = element_blank()
+  )
+
+
+count_plot <- boro_gym_count |>
+  mutate(
+    boroname = factor(
+      boroname,
+      levels = c("Bronx", "Brooklyn", "Manhattan", "Queens", "Staten Island")
+    )
+  ) |>
+  ggplot(aes(x = boroname, y = n_facilities, fill = boroname)) +
+  geom_col(show.legend = FALSE) +
+  geom_text(
+    aes(label = n_facilities),
+    vjust = -0.4,
+    size = 3.5
+  ) +
+  scale_y_continuous(
+    expand = expansion(mult = c(0,0.15))
+  )+
+  scale_fill_manual(
+    values = c(
+      "Bronx" = "#8DB7D8",
+      "Brooklyn" = "#547FA8",
+      "Manhattan" = "#B5A5D5",
+      "Queens" = "#78B9B9",
+      "Staten Island" = "#E1ABB2"
+    )
+  ) +
+  labs(
+    title = "Number of fitness facilities by borough",
+    x = NULL,
+    y = "Number of facilities"
+  ) +
+  theme_minimal() +
+  theme(
+    panel.grid.major.x = element_blank(),
+    plot.title = element_text(size = 11),
+    axis.text.x = element_text(angle = 30, hjust = 1)
+  )
+
+
+map_plot+
+  count_plot +
+  plot_layout(widths = c(2.2, 1))
+```
+
+The map shows that fitness facilities are primarily concentrated in central and southern Manhattan, as well as in parts of Brooklyn near Manhattan. Western Queens, particularly areas close to Manhattan, also shows some clustering, although less prominently. In contrast, facilities in the rest of Queens, the Bronx, and Staten Island appear to be more dispersed, with no obvious clusters.
+
+Brooklyn has the largest number of fitness facilities (312), followed by Manhattan (268), Queens (184), Staten Island (73), and the Bronx (31).
+
+Although Brooklyn has the highest total number of facilities, Manhattan appears to have a more concentrated spatial distribution, with facilities clustered within a relatively smaller geographic area.
+
+## The Eight Largest Gym Chains
+```{r prepare-chains}
+top_8_gym = c(
+  "Planet Fitness",
+  "Blink Fitness",
+  "Orangetheory Fitness",
+  "Equinox",
+  "Crunch Fitness",
+  "Retro Fitness",
+  "Barry's",
+  "New York Sports Clubs"
+) 
+
+top_8_gym_sf = gym_sf|>
+  mutate(
+    chain = case_when(
+      name %in% c("New York Sports Club","New York Sports Clubs") ~ "New York Sports Clubs",
+      TRUE ~ name
+    )
+  )|>
+  filter(chain %in% top_8_gym)
+
+top_8_gym_boro <- top_8_gym_sf |>
+  st_join(
+    boro_sf |> select(boroname),
+    join = st_within,
+    left = FALSE
+  )
+
+gym_boro_count <- top_8_gym_boro |>
+  st_drop_geometry() |>
+  count(chain, boroname, name = "n_facilities") |>
+  complete(
+    boroname = c("Bronx", "Brooklyn", "Manhattan", "Queens", "Staten Island"),
+    fill = list(n_facilities = 0)
+  ) |>
+  group_by(chain) |>
+  mutate(total_facilities = sum(n_facilities)) |>
+  ungroup() |>
+  mutate(
+    chain = fct_reorder(chain, total_facilities, .desc = T),
+    boroname = factor(
+      boroname,
+      levels = c("Bronx", "Brooklyn", "Manhattan", "Queens", "Staten Island")
+    )
+  )
+```
+
+
+```{r chain-bar-chart}
+ggplot(
+  gym_boro_count,
+  aes(x = chain, y = n_facilities, fill = boroname)
+) +
+  geom_col(
+    position = position_dodge(width = 0.8),
+    width = 0.7
+  ) +
+  geom_text(
+    aes(label = if_else(n_facilities > 0, as.character(n_facilities), "")),
+    position = position_dodge(width = 0.8),
+    vjust = -0.3,
+    size = 3
+  ) +
+  scale_fill_manual(
+    name = "Borough",
+    values = c(
+      "Bronx" = "#8DB7D8",
+      "Brooklyn" = "#547FA8",
+      "Manhattan" = "#B5A5D5",
+      "Queens" = "#78B9B9",
+      "Staten Island" = "#E1ABB2"
+    )
+  ) +
+  scale_y_continuous(
+    expand = expansion(mult = c(0, 0.12))
+  ) +
+  labs(
+    title = "Top gym chains across NYC boroughs",
+    x = NULL,
+    y = "Number of facilities"
+  ) +
+  theme_minimal() +
+  theme(
+    panel.grid.major.x = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.text.x = element_text(angle = 30, hjust = 1),
+    legend.position = "right"
+  )
+```
+
+We selected the eight gym chains with the largest number of locations across NYC. All eight chains have locations in Manhattan and Brooklyn, while only three have locations in the Bronx.
+
+Equinox has the highest number of locations in Manhattan (15), while Planet Fitness has the most locations in Brooklyn (13).
+
+```{r chain-interactive-map}
+gym_pin_colors <- c(
+  "Planet Fitness" = "green",
+  "Blink Fitness" = "orange",
+  "Orangetheory Fitness" = "red",
+  "Equinox" = "purple",
+  "Crunch Fitness" = "pink",
+  "Retro Fitness" = "darkgreen",
+  "Barry's" = "darkred",
+  "New York Sports Clubs" = "blue"
+)
+
+
+gym_map <- leaflet() |>  
+  addTiles() |>
+  addPolygons(
+    data = boro_sf,
+    fillColor = "black",
+    fillOpacity = 0.3,
+    color = "black",
+    weight = 1
+  )
+
+
+for (gym in names(gym_pin_colors)) {
+  gym_map <- gym_map |>
+    addAwesomeMarkers(
+      data = top_8_gym_sf |> filter(chain == gym),
+      group = gym,
+      icon = awesomeIcons(
+        icon = "",
+        library = "fa",
+        markerColor = gym_pin_colors[[gym]],
+        iconColor = "white"
+      ),
+      label = ~lapply(
+        paste0("<b>", chain, "</b>"),
+        HTML
+      )
+    )
+}
+
+gym_map |>
+  addLayersControl(
+    overlayGroups = names(gym_pin_colors),
+    options = layersControlOptions(collapsed = FALSE)
+  )
+```
+
+The eight gym chains show different spatial distribution patterns across NYC. Planet Fitness and Blink Fitness have relatively widespread locations across multiple boroughs, while Orangetheory and Crunch show clustering patterns similar to the overall distribution of fitness facilities.
+
+In contrast, Equinox, Barry's, and New York Sports Clubs are primarily concentrated in Manhattan. Retro Fitness has a different pattern, with most of its locations outside Manhattan, particularly in Queens.
+
+These differences are interesting when considered alongside brand positioning. For example, Equinox and Barry's offer premium fitness experiences, while Planet Fitness and Blink Fitness focus on affordable, accessible fitness. This comparison provides a closer look at how different types of fitness brands are distributed across NYC.
+
+
+
+
+The following table summarizes the market positioning of the eight selected gym chains, grouped by their general service and pricing characteristics.
+```{r}
+gym_categories <- data.frame(
+  Category = c(
+    "Budget / Affordable",
+    "Mid-range / Value",
+    "Premium",
+    "Boutique / Class-based"
+  ),
+  `Gym Chains` = c(
+    "Planet Fitness, Blink Fitness, Retro Fitness",
+    "Crunch Fitness, NYSC",
+    "Equinox",
+    "Orangetheory, Barry's"
+  ),
+  `General Positioning` = c(
+    "Affordable membership and traditional gym equipment",
+    "Full-service gyms with equipment and additional fitness services",
+    "Premium facilities and fitness services",
+    "Instructor-led workouts with specialized training formats"
+  ),
+  check.names = FALSE
+)
+
+kable(
+  gym_categories,
+  caption = "Classification of Selected Gym Chains",
+  align = "l"
+)
+
+```
+
+## Gym Density by Neighborhood
+
+```{r calculate-gym-density}
+tract_geo = tract_geo|>
+  st_transform(crs = 4326) 
+
+
+gym_tract = gym_sf|>
+  st_join(
+  tract_geo,
+  join = st_within,
+  left = T
+  )
+
+
+gym_count = gym_tract|>
+  st_drop_geometry()|>
+  filter(!is.na(ntaname))|>
+  count(ntaname, name = "n_facilities") 
+
+
+nta_pop = tract_geo|>
+  left_join(
+    population_by_age |> 
+      filter(category == "total"),
+            by = "GEOID")|>
+  filter(!is.na(ntaname))|>
+  group_by(ntaname)|>
+  summarise(
+    borough = first(boroname),
+    population = sum(estimate),
+    moe = moe_sum(moe, estimate),
+    .groups = "drop"
+  )
+
+
+nta_gym_rate = nta_pop|>
+  left_join(gym_count, by = "ntaname")|>
+  mutate(
+    n_facilities = replace_na(n_facilities, 0),
+    gym_rate = if_else(
+      population == 0, 
+      NA_real_,
+      n_facilities / population * 10000
+    ),
+    low_population = population < 1000
+  )
+```
+
+
+```{r density-map}
+pal = colorNumeric(
+  palette = c("#FFF3D6", "#FF0000"),
+  domain = nta_gym_rate|>
+    filter(!low_population,!is.na(gym_rate))|>
+    pull(gym_rate),
+  na.color = "#555555"
+)
+
+
+nta_gym_interactive = nta_sf |>
+  left_join(
+    nta_gym_rate |>
+      st_drop_geometry() |>
+      select(ntaname, gym_rate, low_population, n_facilities, population),
+    by = "ntaname"
+  ) |>
+  mutate(
+    map_color = case_when(
+      is.na(low_population) ~ "#555555",
+      low_population == TRUE ~ "#D1D5DB",
+      T ~ pal(gym_rate)
+    ),
+    rate_text = case_when(
+      is.na(gym_rate) ~ "NA (cannot calculate)",
+      T ~ str_glue("{round(gym_rate, 2)} per 10,000 people")
+    ),
+    note = case_when(
+      low_population ~ "<br><i>Low population (excluded from comparison)</i>",
+      is.na(low_population) ~ "<br><i>No Census tract match<i/>",
+      T ~ ""
+    ),
+    hover_label = str_glue(
+      "<b>{ntaname}</b><br>",
+      "Population:{format(population, big.mark = ",")}<br>",
+      "Gym facilities: {n_facilities}<br>",
+      "Gym rate: {rate_text}{note}"
+    )
+)
+
+leaflet(nta_gym_interactive) |>
+  addTiles() |>
+  addPolygons(
+    fillColor = ~map_color,
+    fillOpacity = 0.85,
+    color = "white",
+    weight = 1,
+    label = ~lapply(hover_label, HTML),
+    popup = ~lapply(hover_label, HTML),
+    highlightOptions = highlightOptions(
+      weight = 3,
+      color = "#333333",
+      fillOpacity = 1,
+      bringToFront = TRUE
+    )
+  ) |>
+  addLegend(
+    position = "bottomright",
+    pal = pal,
+    values = ~gym_rate[!low_population & !is.na(gym_rate)],
+    title = "Fitness facilities per 10,000 people",
+    opacity = 0.85
+  ) |>
+  addLegend(
+    position = "bottomleft",
+    colors = c("#D1D5DB", "#555555"),
+    labels = c("Population < 1,000", "No Census tract match"),
+    title = "Excluded areas",
+    opacity = 0.85
+  )
+```
+
+
+```{r density-histogram}
+gym_rate_dist <- nta_gym_rate |>
+  st_drop_geometry() |>
+  filter(
+    !low_population,
+    !is.na(gym_rate)
+  )
+
+ggplot(gym_rate_dist, aes(x = gym_rate)) +
+  geom_histogram(
+    aes(y = after_stat(density)),
+    bins = 20,
+    fill = "#E76F51",
+    color = "white",
+    linewidth = 0.3
+  ) +
+  geom_vline(
+    aes(xintercept = median(gym_rate)),
+    color = "#264653",
+    linewidth = 1,
+    linetype = "dashed"
+  ) +
+  labs(
+    title = "Distribution of fitness-facility density across NYC neighborhoods",
+    subtitle = "Dashed line indicates the median neighborhood rate",
+    x = "Fitness facilities per 10,000 residents",
+    y = "Density",
+    caption = "Neighborhoods with fewer than 1,000 residents are excluded."
+  ) +
+  theme_minimal() +
+  theme(
+    panel.grid.minor = element_blank()
+  )
+```
+

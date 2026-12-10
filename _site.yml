@@ -8,6 +8,8 @@ navbar:
       href: index.html
     - text: "Deep Dives"
       menu:
+        - text: "Fitness Facilities Across NYC"
+          href: gym.html
         - text: "CUMC Student Gym Guide"
           href: cumc_guide.html
         - text: "Staying Steady at 65+"
