@@ -107,6 +107,47 @@ descriptive_stats <- analysis_variables |>
 
 descriptive_stats
 ```
+```{r}
+# Check zero values in gym density
+nyc_final_analysis |>
+  summarise(
+    total = n(),
+    zero_count = sum(gym_density == 0, na.rm = TRUE),
+    zero_percentage = mean(gym_density == 0, na.rm = TRUE) * 100,
+    positive_count = sum(gym_density > 0, na.rm = TRUE)
+  )
+```
+```{r}
+# Original gym density
+ggplot(nyc_final_analysis, aes(x = gym_density)) +
+  geom_histogram(
+    bins = 40,
+    fill = "#3977A8",
+    color = "white"
+  ) +
+  theme_minimal() +
+  labs(
+    title = "Distribution of Gym Density",
+    x = "Gym per 1,000 Residents",
+    y = "Number of Census Tracts"
+  )
+```
+```{r}
+# Log1p scale
+ggplot(nyc_final_analysis, aes(x = gym_density)) +
+  geom_histogram(
+    bins = 40,
+    fill = "#3977A8",
+    color = "white"
+  ) +
+  scale_x_continuous(trans = "log1p") +
+  theme_minimal() +
+  labs(
+    title = "Distribution of Gym Density (Log1p Scale)",
+    x = "Gym Density (log1p scale)",
+    y = "Number of Census Tracts"
+  )
+```
 
 Scatterplot
 ```{r}
