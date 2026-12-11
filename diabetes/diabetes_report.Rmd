@@ -28,7 +28,10 @@ Adding NYC Parks recreation centers shortened the nearest facility distance in 2
 
 ```{r diabetes-gym-regression, echo=FALSE}
 # Estimate the tract-level association and check sensitivity to one influential tract.
-diabetes_report_data <- readRDS("data_import/diabetes/tract_fitness_access.rds")
+diabetes_report_data <- readRDS(
+  here::here("data_import", "diabetes", "tract_fitness_access.rds")
+)
+
 diabetes_report_fit <- lm(diabetes_prev ~ gyms_per_10k_adults, data = diabetes_report_data)
 diabetes_report_influential <- which.max(cooks.distance(diabetes_report_fit))
 diabetes_report_check <- lm(
