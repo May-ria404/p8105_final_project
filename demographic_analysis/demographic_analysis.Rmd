@@ -125,7 +125,7 @@ for (var in socioeconomic_vars) {
   p <- ggplot(
   nyc_final_analysis,
   aes(
-    x = high_school_rate,
+    x = .data[[var]],
     y = gym_density
   )
 ) +
@@ -270,6 +270,9 @@ ggplot(corr_long, aes(x = var1, y = var2, fill = rho)) +
     panel.grid = element_blank()
   )
 ```
+
+```{r}
+
 
 
 
