@@ -207,6 +207,8 @@ population_total = age_data |>
 ```
 
 2024 ACS 5-year estimates were retrieved using the `tidycensus` package. The total population estimates and margins of error (MOEs) were extracted for each census tract for subsequent neighborhood-level analysis.
+<br>  
+<br>  
 
 ## CUIMC student gym finder  
 
@@ -230,7 +232,10 @@ In the fall investigation section, the following data sources are used:\
 4. `tidycensus` R package. This pulls potential predictors/factors that might be associated with fall hospitalization rate in seniors.  
 <hr>
 
-### Data Cleaning and Processing
+### Data Cleaning and Processing  
+
+*Please check **[here](https://github.com/anna-yl6377/p8105_final_project/blob/main/fall_prevention/older_adults_data_wrangling_HL_20261116.md)** for more fall and exercise site cleaning process.*  
+
 
 **1. Falls outcome**
 
@@ -260,8 +265,6 @@ In the fall investigation section, the following data sources are used:\
 **4. Master Table**
 
 - 59 rows in total. One row per district with fall counts, fall rates per 10k for each exercise type, and the three demographic census percentages.  
-
-*Please check* ***[here](https://github.com/anna-yl6377/p8105_final_project/blob/main/fall_prevention/older_adults_data_wrangling_HL_20261116.md)*** *for more fall and exercise site cleaning process.*
 
 <br>  
 <br>
