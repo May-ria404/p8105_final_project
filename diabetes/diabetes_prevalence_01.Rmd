@@ -5,6 +5,8 @@ output: github_document
 
 Run this notebook first from the project in RStudio. It reads the [CDC PLACES 2025 tract file](https://data.cdc.gov/d/yjkw-uj5s) and the team's tract boundaries. It regenerates the cleaned tables in `data_import/diabetes/` and the prevalence map in `diabetes/`. The second notebook uses `diabetes_nyc_geo.rds`.
 
+**Data download:** Due to its file size, the original CDC PLACES dataset is not included in the repository. Before running this notebook, download the CSV file from [CDC PLACES: Census Tract Data, 2025 Release](https://data.cdc.gov/d/yjkw-uj5s), rename it `cdc_places_tract_2025_raw.csv`, and save it in `data_import/diabetes/`. The cleaned datasets required to reproduce the website and report are included in the repository.
+
 ## Import CDC PLACES and select NYC tracts
 
 ```{r import-places}

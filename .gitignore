@@ -6,3 +6,5 @@
 * 2.*
 
 data_import/fall_prevention/processed/acs5_*_20261207.rds
+# Keep the raw CDC PLACES dataset local
+data_import/diabetes/cdc_places_tract_2025_raw.csv
