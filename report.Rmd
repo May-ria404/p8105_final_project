@@ -272,7 +272,8 @@ broom::tidy(mod1_pois, exponentiate = TRUE, conf.int = TRUE) |>
 print(str_c("Pearson Dispersion: ", sum(residuals(mod1_pois, type = "pearson")^2) / df.residual(mod1_pois)))
 ```
 
-Overdisperion was spotted in the Poisson Model. Let's switch to Negative Binomial anlaysis.\
+Overdisperion was spotted in the Poisson Model. Let's switch to Negative Binomial analysis.  
+
 <br>
 
 *Negative Binomial Analysis before Adjustment*
