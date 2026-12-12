@@ -3,13 +3,12 @@ title: "What Shapes Gym Density?"
 subtitle: "Exploring Demographic and Socioeconomic Correlates Across NYC Neighborhoods"
 output: 
   html_document:
-    code_folding: hide
+    code_folding: show
     toc: TRUE
     toc_float: TRUE
     self_contained: FALSE
 ---
 
-```{r}
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(
   echo = TRUE,
