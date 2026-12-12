@@ -196,7 +196,7 @@ Click on the highlighted links or story cards above to jump to the topics that i
 
 
 ## The Team
-[Hongtong Lin](https://github.com/hongtonglin): Investigate the story behind "[Staying Steady at 65+](falls.html)"; Set rules for Git workflow; Build the website framework and set the CSS skeleton.  
+[Hongtong Lin](https://github.com/hongtonglin): Investigated the story behind "[Staying Steady at 65+](falls.html)"; Set rules for Git workflow; Built the website framework and set the CSS skeleton.  
 <br>
 Shiyu Kang: Developed the [CUIMC Gym Finder](cumc_guide.html) Shiny app and collected data on gym fees, hours, facilities, and travel times.
 
