@@ -12,13 +12,10 @@ output:
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = FALSE, 
                       warning = FALSE, 
-                      message = FALSE, 
-                      fig.width = 10,
-                      fig.height = 6)
+                      message = FALSE)
 
 library(tidyverse)
 library(sf)
-library(ggplot2)
 library(leaflet)
 library(patchwork)
 library(here)
@@ -33,7 +30,7 @@ Where are fitness facilities located? Which gym chains are available across the 
 
 Turns out, getting fit starts with knowing your neighborhood — and a little geography.
 
-```{r load-data, echo=TRUE}
+```{r load-data}
 gym_clean = readRDS("descriptive_gym_analysis/gym_clean.rds")
 tract_geo = readRDS("descriptive_gym_analysis/tract_geo.rds")
 boro_sf = st_read("data_import/Borough_Boundaries_20261204.geojson", 
@@ -159,7 +156,7 @@ But here's something interesting: although Brooklyn has more facilities overall,
 
 ## Which Gym Chain Should I Go To?
 
-```{r prepare-chains,echo=TRUE}
+```{r prepare-chains}
 top_8_gym = c(
   "Planet Fitness",
   "Blink Fitness",
@@ -344,7 +341,7 @@ kable(
 
 ## Does My Neighborhood Have Enough Fitness Facilities?
 
-```{r calculate-gym-density,echo=TRUE}
+```{r calculate-gym-density}
 tract_geo = tract_geo|>
   st_transform(crs = 4326) 
 
