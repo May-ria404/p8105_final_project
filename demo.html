@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+
+
+
+<title>What Shapes Gym Density?</title>
+
+<script src="demo_files/header-attrs-2.32/header-attrs.js"></script>
+<script src="demo_files/jquery-3.6.0/jquery-3.6.0.min.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link href="demo_files/bootstrap-3.3.5/css/bootstrap.min.css" rel="stylesheet" />
+<script src="demo_files/bootstrap-3.3.5/js/bootstrap.min.js"></script>
+<script src="demo_files/bootstrap-3.3.5/shim/html5shiv.min.js"></script>
+<script src="demo_files/bootstrap-3.3.5/shim/respond.min.js"></script>
+<style>h1 {font-size: 34px;}
+       h1.title {font-size: 38px;}
+       h2 {font-size: 30px;}
+       h3 {font-size: 24px;}
+       h4 {font-size: 18px;}
+       h5 {font-size: 16px;}
+       h6 {font-size: 12px;}
+       code {color: inherit; background-color: rgba(0, 0, 0, 0.04);}
+       pre:not([class]) { background-color: white }</style>
+<script src="demo_files/jqueryui-1.13.2/jquery-ui.min.js"></script>
+<link href="demo_files/tocify-1.9.1/jquery.tocify.css" rel="stylesheet" />
+<script src="demo_files/tocify-1.9.1/jquery.tocify.js"></script>
+<script src="demo_files/navigation-1.1/tabsets.js"></script>
+<script src="demo_files/navigation-1.1/codefolding.js"></script>
+<link href="demo_files/highlightjs-9.12.0/default.css" rel="stylesheet" />
+<script src="demo_files/highlightjs-9.12.0/highlight.js"></script>
+
+<style type="text/css">
+  code{white-space: pre-wrap;}
+  span.smallcaps{font-variant: small-caps;}
+  span.underline{text-decoration: underline;}
+  div.column{display: inline-block; vertical-align: top; width: 50%;}
+  div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+  ul.task-list{list-style: none;}
+    </style>
+
+<style type="text/css">code{white-space: pre;}</style>
+<script type="text/javascript">
+if (window.hljs) {
+  hljs.configure({languages: []});
+  hljs.initHighlightingOnLoad();
+  if (document.readyState && document.readyState === "complete") {
+    window.setTimeout(function() { hljs.initHighlighting(); }, 0);
+  }
+}
+</script>
+
+
+
+
+
+
+
+
+
+<style type = "text/css">
+.main-container {
+  max-width: 940px;
+  margin-left: auto;
+  margin-right: auto;
+}
+img {
+  max-width:100%;
+}
+.tabbed-pane {
+  padding-top: 12px;
+}
+.html-widget {
+  margin-bottom: 20px;
+}
+button.code-folding-btn:focus {
+  outline: none;
+}
+summary {
+  display: list-item;
+}
+details > summary > p:only-child {
+  display: inline;
+}
+pre code {
+  padding: 0;
+}
+</style>
+
+
+
+<!-- tabsets -->
+
+<style type="text/css">
+.tabset-dropdown > .nav-tabs {
+  display: inline-table;
+  max-height: 500px;
+  min-height: 44px;
+  overflow-y: auto;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}
+
+.tabset-dropdown > .nav-tabs > li.active:before, .tabset-dropdown > .nav-tabs.nav-tabs-open:before {
+  content: "\e259";
+  font-family: 'Glyphicons Halflings';
+  display: inline-block;
+  padding: 10px;
+  border-right: 1px solid #ddd;
+}
+
+.tabset-dropdown > .nav-tabs.nav-tabs-open > li.active:before {
+  content: "\e258";
+  font-family: 'Glyphicons Halflings';
+  border: none;
+}
+
+.tabset-dropdown > .nav-tabs > li.active {
+  display: block;
+}
+
+.tabset-dropdown > .nav-tabs > li > a,
+.tabset-dropdown > .nav-tabs > li > a:focus,
+.tabset-dropdown > .nav-tabs > li > a:hover {
+  border: none;
+  display: inline-block;
+  border-radius: 4px;
+  background-color: transparent;
+}
+
+.tabset-dropdown > .nav-tabs.nav-tabs-open > li {
+  display: block;
+  float: none;
+}
+
+.tabset-dropdown > .nav-tabs > li {
+  display: none;
+}
+</style>
+
+<!-- code folding -->
+<style type="text/css">
+.code-folding-btn { margin-bottom: 4px; }
+</style>
+
+
+
+<style type="text/css">
+
+#TOC {
+  margin: 25px 0px 20px 0px;
+}
+@media (max-width: 768px) {
+#TOC {
+  position: relative;
+  width: 100%;
+}
+}
+
+@media print {
+.toc-content {
+  /* see https://github.com/w3c/csswg-drafts/issues/4434 */
+  float: right;
+}
+}
+
+.toc-content {
+  padding-left: 30px;
+  padding-right: 40px;
+}
+
+div.main-container {
+  max-width: 1200px;
+}
+
+div.tocify {
+  width: 20%;
+  max-width: 260px;
+  max-height: 85%;
+}
+
+@media (min-width: 768px) and (max-width: 991px) {
+  div.tocify {
+    width: 25%;
+  }
+}
+
+@media (max-width: 767px) {
+  div.tocify {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+.tocify ul, .tocify li {
+  line-height: 20px;
+}
+
+.tocify-subheader .tocify-item {
+  font-size: 0.90em;
+}
+
+.tocify .list-group-item {
+  border-radius: 0px;
+}
+
+
+</style>
+
+
+
+</head>
+
+<body>
+
+
+<div class="container-fluid main-container">
+
+
+<!-- setup 3col/9col grid for toc_float and main content  -->
+<div class="row">
+<div class="col-xs-12 col-sm-4 col-md-3">
+<div id="TOC" class="tocify">
+</div>
+</div>
+
+<div class="toc-content col-xs-12 col-sm-8 col-md-9">
+
+
+
+
+<div id="header">
+
+<div class="btn-group pull-right float-right">
+<button type="button" class="btn btn-default btn-xs btn-secondary btn-sm dropdown-toggle" data-toggle="dropdown" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><span>Code</span> <span class="caret"></span></button>
+<ul class="dropdown-menu dropdown-menu-right" style="min-width: 50px;">
+<li><a id="rmd-show-all-code" href="#">Show All Code</a></li>
+<li><a id="rmd-hide-all-code" href="#">Hide All Code</a></li>
+</ul>
+</div>
+
+
+
+<h1 class="title toc-ignore">What Shapes Gym Density?</h1>
+<h3 class="subtitle">Exploring Demographic and Socioeconomic Correlates
+Across NYC Neighborhoods</h3>
+
+</div>
+
+
+<div id="nta-level-analysis" class="section level2">
+<h2>1 NTA-level Analysis</h2>
+<div id="data-overview" class="section level3">
+<h3>1.1 Data Overview</h3>
+<pre class="r fold-hide"><code># Read NTA-level analysis data
+nyc_final_analysis &lt;- readRDS(
+  here::here(&quot;demographic_analysis&quot;, &quot;nyc_final_analysis.rds&quot;)
+)
+
+nta_summary &lt;- nyc_final_analysis |&gt;
+  summarise(
+    Number_of_NTAs = n(),
+    Total_Gyms = sum(gym_count),
+    Mean_Gym_Density = mean(gym_density),
+    Median_Gym_Density = median(gym_density)
+  )
+
+knitr::kable(
+  nta_summary,
+  digits = 3,
+  caption = &quot;Summary of NTA-level Analysis&quot;
+)</code></pre>
+<table>
+<caption>Summary of NTA-level Analysis</caption>
+<thead>
+<tr class="header">
+<th align="right">Number_of_NTAs</th>
+<th align="right">Total_Gyms</th>
+<th align="right">Mean_Gym_Density</th>
+<th align="right">Median_Gym_Density</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="right">214</td>
+<td align="right">853</td>
+<td align="right">0.699</td>
+<td align="right">0.048</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="scatterplots" class="section level3">
+<h3>1.2 Scatterplots</h3>
+<pre class="r fold-hide"><code>nta_plot_data &lt;- nyc_final_analysis |&gt;
+  select(
+    log_gym_density,
+    poverty_rate,
+    high_school_rate,
+    bachelors_rate,
+    uninsured_rate
+  ) |&gt;
+  pivot_longer(
+    cols = -log_gym_density,
+    names_to = &quot;variable&quot;,
+    values_to = &quot;value&quot;
+  ) |&gt;
+  mutate(
+    variable = recode(
+      variable,
+      poverty_rate = &quot;Poverty Rate&quot;,
+      high_school_rate = &quot;High School Attainment Rate&quot;,
+      bachelors_rate = &quot;Bachelor&#39;s Attainment Rate&quot;,
+      uninsured_rate = &quot;Uninsured Rate&quot;
+    )
+  )
+
+ggplot(
+  nta_plot_data,
+  aes(x = value, y = log_gym_density)
+) +
+  geom_point(
+    color = &quot;#3977A8&quot;,
+    alpha = 0.6,
+    size = 1.5
+  ) +
+  facet_wrap(
+    ~ variable,
+    ncol = 2,
+    scales = &quot;free_x&quot;
+  ) +
+  theme_minimal(base_size = 11) +
+  labs(
+    title = &quot;Gym Density and Socioeconomic Characteristics&quot;,
+    x = &quot;Socioeconomic Indicator (%)&quot;,
+    y = &quot;Log(1 + Gym Density)&quot;
+  ) +
+  theme(
+    plot.title = element_text(face = &quot;bold&quot;),
+    strip.text = element_text(face = &quot;bold&quot;),
+    panel.grid.minor = element_blank()
+  )</code></pre>
+<p><img src="demo_files/figure-html/nta-scatterplots-1.png" alt="" width="90%" style="display: block; margin: auto;" />
+The scatterplot shows no clear linear relationship between bachelor’s
+degree attainment and gym density across NYC Neighborhood Tabulation
+Areas. Most neighborhoods have relatively low gym density, regardless of
+their bachelor’s degree attainment rates. A few observations exhibit
+substantially higher gym density than the majority, suggesting potential
+outliers that may influence the observed association. Further
+correlation analysis is needed to assess the strength and direction of
+the relationship.</p>
+</div>
+<div id="spearman-correlation" class="section level3">
+<h3>3.3 Spearman Correlation</h3>
+<pre class="r fold-hide"><code>nta_correlations &lt;- tibble(
+  variable = c(
+    &quot;Poverty Rate&quot;,
+    &quot;High School Attainment Rate&quot;,
+    &quot;Bachelor&#39;s Attainment Rate&quot;,
+    &quot;Uninsured Rate&quot;
+  ),
+  column = c(
+    &quot;poverty_rate&quot;,
+    &quot;high_school_rate&quot;,
+    &quot;bachelors_rate&quot;,
+    &quot;uninsured_rate&quot;
+  )
+) |&gt;
+  mutate(
+    test = map(
+      column,
+      \(x) cor.test(
+        nyc_final_analysis[[x]],
+        nyc_final_analysis$log_gym_density,
+        method = &quot;spearman&quot;,
+        exact = FALSE
+      )
+    ),
+    rho = map_dbl(test, \(x) unname(x$estimate)),
+    p_value = map_dbl(test, \(x) x$p.value)
+  ) |&gt;
+  select(variable, rho, p_value)
+
+knitr::kable(
+  nta_correlations,
+  digits = 4,
+  caption = &quot;Spearman Correlations with Log-transformed Gym Density&quot;
+)</code></pre>
+<table>
+<caption>Spearman Correlations with Log-transformed Gym
+Density</caption>
+<thead>
+<tr class="header">
+<th align="left">variable</th>
+<th align="right">rho</th>
+<th align="right">p_value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">Poverty Rate</td>
+<td align="right">-0.2630</td>
+<td align="right">1e-04</td>
+</tr>
+<tr class="even">
+<td align="left">High School Attainment Rate</td>
+<td align="right">0.4008</td>
+<td align="right">0e+00</td>
+</tr>
+<tr class="odd">
+<td align="left">Bachelor’s Attainment Rate</td>
+<td align="right">0.5260</td>
+<td align="right">0e+00</td>
+</tr>
+<tr class="even">
+<td align="left">Uninsured Rate</td>
+<td align="right">-0.2477</td>
+<td align="right">3e-04</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="correlation-heatmap" class="section level3">
+<h3>3.4 Correlation Heatmap</h3>
+<pre class="r fold-hide"><code>corr_data &lt;- nyc_final_analysis |&gt;
+  select(
+    gym_density,
+    bachelors_rate,
+    high_school_rate,
+    poverty_rate,
+    uninsured_rate
+  )
+
+corr_matrix &lt;- cor(
+  corr_data,
+  method = &quot;spearman&quot;,
+  use = &quot;pairwise.complete.obs&quot;
+)
+
+corr_long &lt;- as.data.frame(as.table(corr_matrix)) |&gt;
+  rename(
+    var1 = Var1,
+    var2 = Var2,
+    rho = Freq
+  )
+
+ggplot(corr_long, aes(x = var1, y = var2, fill = rho)) +
+  geom_tile(color = &quot;white&quot;, linewidth = 0.5) +
+  geom_text(aes(label = sprintf(&quot;%.2f&quot;, rho)), size = 3.5) +
+  scale_fill_gradient2(
+    low = &quot;#2166AC&quot;,
+    mid = &quot;white&quot;,
+    high = &quot;#B2182B&quot;,
+    midpoint = 0,
+    limits = c(-1, 1),
+    name = &quot;Spearman\nrho&quot;
+  ) +
+  coord_fixed() +
+  labs(
+    title = &quot;Correlation Heatmap of Gym Density and Socioeconomic Factors&quot;,
+    subtitle = &quot;Spearman rank correlation at the Census Tract level&quot;,
+    x = NULL,
+    y = NULL
+  ) +
+  theme_minimal() +
+  theme(
+    axis.text.x = element_text(angle = 35, hjust = 1),
+    panel.grid = element_blank()
+  )</code></pre>
+<p><img src="demo_files/figure-html/nta-heatmap-1.png" alt="" width="90%" style="display: block; margin: auto;" /></p>
+</div>
+<div id="multiple-linear-regression" class="section level3">
+<h3>3.5 Multiple Linear Regression</h3>
+<pre class="r fold-hide"><code>gym_model &lt;- lm(
+  log_gym_density ~ poverty_rate +
+    high_school_rate +
+    bachelors_rate +
+    uninsured_rate,
+  data = nyc_final_analysis
+)
+
+regression_table &lt;- as.data.frame(
+  summary(gym_model)$coefficients
+) |&gt;
+  rownames_to_column(&quot;Variable&quot;)
+
+knitr::kable(
+  regression_table,
+  digits = 4,
+  caption = &quot;Multiple Linear Regression Results&quot;
+)</code></pre>
+<table>
+<caption>Multiple Linear Regression Results</caption>
+<thead>
+<tr class="header">
+<th align="left">Variable</th>
+<th align="right">Estimate</th>
+<th align="right">Std. Error</th>
+<th align="right">t value</th>
+<th align="right">Pr(&gt;|t|)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">(Intercept)</td>
+<td align="right">-0.8516</td>
+<td align="right">0.4829</td>
+<td align="right">-1.7634</td>
+<td align="right">0.0793</td>
+</tr>
+<tr class="even">
+<td align="left">poverty_rate</td>
+<td align="right">0.0008</td>
+<td align="right">0.0042</td>
+<td align="right">0.1992</td>
+<td align="right">0.8423</td>
+</tr>
+<tr class="odd">
+<td align="left">high_school_rate</td>
+<td align="right">0.0121</td>
+<td align="right">0.0054</td>
+<td align="right">2.2196</td>
+<td align="right">0.0275</td>
+</tr>
+<tr class="even">
+<td align="left">bachelors_rate</td>
+<td align="right">-0.0017</td>
+<td align="right">0.0020</td>
+<td align="right">-0.8754</td>
+<td align="right">0.3823</td>
+</tr>
+<tr class="odd">
+<td align="left">uninsured_rate</td>
+<td align="right">0.0083</td>
+<td align="right">0.0096</td>
+<td align="right">0.8607</td>
+<td align="right">0.3904</td>
+</tr>
+</tbody>
+</table>
+<pre class="r"><code>
+```{.r .fold-hide}
+model_summary &lt;- summary(gym_model)
+
+model_fit &lt;- tibble(
+  R_squared = model_summary$r.squared,
+  Adjusted_R_squared = model_summary$adj.r.squared,
+  F_statistic = unname(model_summary$fstatistic[1]),
+  Model_p_value = pf(
+    model_summary$fstatistic[1],
+    model_summary$fstatistic[2],
+    model_summary$fstatistic[3],
+    lower.tail = FALSE
+  )
+)
+
+knitr::kable(
+  model_fit,
+  digits = 4,
+  caption = &quot;Model Fit Statistics&quot;
+)</code></pre>
+<table>
+<caption>Model Fit Statistics</caption>
+<thead>
+<tr class="header">
+<th align="right">R_squared</th>
+<th align="right">Adjusted_R_squared</th>
+<th align="right">F_statistic</th>
+<th align="right">Model_p_value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="right">0.0397</td>
+<td align="right">0.0214</td>
+<td align="right">2.1626</td>
+<td align="right">0.0744</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="multicollinearity-assessment" class="section level3">
+<h3>3.6 Multicollinearity Assessment</h3>
+<pre class="r"><code>
+```{.r .fold-hide}
+predictors &lt;- nyc_final_analysis |&gt;
+  select(
+    poverty_rate,
+    high_school_rate,
+    bachelors_rate,
+    uninsured_rate
+  )
+
+vif_values &lt;- map_dbl(names(predictors), function(var) {
+  other_vars &lt;- setdiff(names(predictors), var)
+
+  auxiliary_model &lt;- lm(
+    as.formula(
+      paste(var, &quot;~&quot;, paste(other_vars, collapse = &quot; + &quot;))
+    ),
+    data = predictors
+  )
+
+  1 / (1 - summary(auxiliary_model)$r.squared)
+})
+
+vif_table &lt;- tibble(
+  Variable = names(predictors),
+  VIF = vif_values
+)
+
+knitr::kable(
+  vif_table,
+  digits = 3,
+  caption = &quot;Variance Inflation Factors&quot;
+)</code></pre>
+<table>
+<caption>Variance Inflation Factors</caption>
+<thead>
+<tr class="header">
+<th align="left">Variable</th>
+<th align="right">VIF</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">poverty_rate</td>
+<td align="right">2.230</td>
+</tr>
+<tr class="even">
+<td align="left">high_school_rate</td>
+<td align="right">3.598</td>
+</tr>
+<tr class="odd">
+<td align="left">bachelors_rate</td>
+<td align="right">2.047</td>
+</tr>
+<tr class="even">
+<td align="left">uninsured_rate</td>
+<td align="right">1.309</td>
+</tr>
+</tbody>
+</table>
+<p>Variance inflation factors (VIFs) ranged from 1.31 to 3.60,
+indicating no substantial multicollinearity among the four socioeconomic
+predictors. Therefore, all four predictors were retained in the multiple
+linear regression model.</p>
+<hr />
+</div>
+</div>
+<div id="census-tract-level-analysis" class="section level2">
+<h2>4. Census Tract-level Analysis</h2>
+<div id="income-and-gym-density" class="section level3">
+<h3>4.1 Income and Gym Density</h3>
+<pre class="r"><code>
+```{.r .fold-hide}
+# Read Census Tract-level demographic data
+nyc_acs_analysis &lt;- readRDS(
+  here::here(&quot;demographic_analysis&quot;, &quot;nyc_acs_analysis.rds&quot;)
+)
+# Read Census Tract boundaries
+tract_geo &lt;- readRDS(
+  here::here(&quot;descriptive_gym_analysis&quot;, &quot;tract_geo.rds&quot;)
+)
+
+# Read cleaned gym data
+gym_clean &lt;- readRDS(
+  here::here(&quot;descriptive_gym_analysis&quot;, &quot;gym_clean.rds&quot;)
+)
+
+# Match gyms to Census Tracts
+gym_points &lt;- st_as_sf(
+  gym_clean,
+  coords = c(&quot;lon&quot;, &quot;lat&quot;),
+  crs = 4326,
+  remove = FALSE
+) |&gt;
+  st_transform(st_crs(tract_geo))
+
+gym_with_tract &lt;- st_join(
+  gym_points,
+  tract_geo,
+  join = st_within,
+  left = TRUE
+)
+
+# Count gyms in each Census Tract
+gym_by_tract &lt;- gym_with_tract |&gt;
+  st_drop_geometry() |&gt;
+  filter(!is.na(GEOID)) |&gt;
+  count(GEOID, name = &quot;gym_count&quot;)
+
+# Create Census Tract-level analysis dataset
+tract_analysis &lt;- nyc_acs_analysis |&gt;
+  filter(total_population &gt; 0) |&gt;
+  left_join(gym_by_tract, by = &quot;GEOID&quot;) |&gt;
+  mutate(
+    gym_count = replace_na(gym_count, 0L),
+    gym_density = gym_count / total_population * 1000,
+    log_gym_density = log1p(gym_density)
+  )
+
+# Select tracts with available income data
+income_data &lt;- tract_analysis |&gt;
+  filter(!is.na(median_household_income))
+
+# Summary table
+knitr::kable(
+  tibble(
+    Number_of_Tracts = nrow(tract_analysis),
+    Tracts_with_Income_Data = nrow(income_data),
+    Missing_Income = sum(is.na(tract_analysis$median_household_income)),
+    Total_Gyms = sum(tract_analysis$gym_count)
+  ),
+  caption = &quot;Summary of Census Tract-level Analysis&quot;
+)</code></pre>
+<table>
+<caption>Summary of Census Tract-level Analysis</caption>
+<thead>
+<tr class="header">
+<th align="right">Number_of_Tracts</th>
+<th align="right">Tracts_with_Income_Data</th>
+<th align="right">Missing_Income</th>
+<th align="right">Total_Gyms</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="right">2243</td>
+<td align="right">2199</td>
+<td align="right">44</td>
+<td align="right">849</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="income-scatterplot" class="section level3">
+<h3>4.2 Income Scatterplot</h3>
+<pre class="r"><code>
+```{.r .fold-hide}
+income_plot &lt;- ggplot(
+  income_data,
+  aes(
+    x = median_household_income,
+    y = log_gym_density
+  )
+) +
+  geom_point(color = &quot;#3977A8&quot;, alpha = 0.5) +
+  geom_smooth(
+    method = &quot;lm&quot;,
+    se = TRUE,
+    color = &quot;#C45A45&quot;
+  ) +
+  theme_minimal() +
+  labs(
+    title = &quot;Gym Density vs. Median Household Income&quot;,
+    x = &quot;Median Household Income ($)&quot;,
+    y = &quot;Log(1 + Gym Density)&quot;
+  )
+
+income_plot</code></pre>
+<p><img src="demo_files/figure-html/income-scatterplot-1.png" alt="" width="90%" style="display: block; margin: auto;" /></p>
+</div>
+<div id="spearman-correlation-1" class="section level3">
+<h3>4.3 Spearman Correlation</h3>
+<pre class="r"><code>
+```{.r .fold-hide}
+income_cor &lt;- cor.test(
+  income_data$median_household_income,
+  income_data$log_gym_density,
+  method = &quot;spearman&quot;,
+  exact = FALSE
+)
+
+income_cor_table &lt;- tibble(
+  Spearman_rho = unname(income_cor$estimate),
+  p_value = income_cor$p.value
+)
+
+knitr::kable(
+  income_cor_table,
+  digits = 4,
+  caption = &quot;Spearman Correlation between Income and Gym Density&quot;
+)</code></pre>
+<table>
+<caption>Spearman Correlation between Income and Gym Density</caption>
+<thead>
+<tr class="header">
+<th align="right">Spearman_rho</th>
+<th align="right">p_value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="right">0.271</td>
+<td align="right">0</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="simple-linear-regression" class="section level3">
+<h3>4.4 Simple Linear Regression</h3>
+<pre class="r"><code>
+```{.r .fold-hide}
+income_model &lt;- lm(
+  log_gym_density ~ median_household_income,
+  data = income_data
+)
+
+income_regression_table &lt;- as.data.frame(
+  summary(income_model)$coefficients
+) |&gt;
+  rownames_to_column(&quot;Variable&quot;)
+
+knitr::kable(
+  income_regression_table,
+  digits = 6,
+  caption = &quot;Simple Linear Regression Results&quot;
+)</code></pre>
+<table>
+<caption>Simple Linear Regression Results</caption>
+<colgroup>
+<col width="32%" />
+<col width="13%" />
+<col width="14%" />
+<col width="13%" />
+<col width="25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Variable</th>
+<th align="right">Estimate</th>
+<th align="right">Std. Error</th>
+<th align="right">t value</th>
+<th align="right">Pr(&gt;|t|)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">(Intercept)</td>
+<td align="right">-0.044429</td>
+<td align="right">0.009027</td>
+<td align="right">-4.921649</td>
+<td align="right">1e-06</td>
+</tr>
+<tr class="even">
+<td align="left">median_household_income</td>
+<td align="right">0.000001</td>
+<td align="right">0.000000</td>
+<td align="right">15.129212</td>
+<td align="right">0e+00</td>
+</tr>
+</tbody>
+</table>
+<pre class="r fold-hide"><code>knitr::kable(
+  tibble(
+    R_squared = summary(income_model)$r.squared,
+    Adjusted_R_squared = summary(income_model)$adj.r.squared
+  ),
+  digits = 4,
+  caption = &quot;Income Model Fit&quot;
+)</code></pre>
+<table>
+<caption>Income Model Fit</caption>
+<thead>
+<tr class="header">
+<th align="right">R_squared</th>
+<th align="right">Adjusted_R_squared</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="right">0.0944</td>
+<td align="right">0.0939</td>
+</tr>
+</tbody>
+</table>
+<p>A simple linear regression analysis showed a statistically
+significant positive association between median household income and
+log-transformed gym density (β = 1.372 × 10⁻⁶, p &lt; 0.001). For every
+$10,000 increase in median household income, the predicted
+log-transformed gym density increased by approximately 0.0137 units. The
+model explained approximately 9.44% of the variation in log-transformed
+gym density (R² = 0.0944). These findings suggest that higher-income
+Census Tracts tended to have greater gym availability per 1,000
+residents, although income alone explained only a modest proportion of
+the variation.</p>
+<hr />
+</div>
+</div>
+<div id="key-findings" class="section level2">
+<h2>5. Key Findings</h2>
+<ul>
+<li>At the NTA level, high school attainment rate was positively
+associated with gym density in the multiple regression model.</li>
+<li>At the Census Tract level, median household income showed a positive
+association with gym density.</li>
+<li>Both regression models had relatively low explanatory power,
+suggesting that other neighborhood characteristics may also be related
+to gym distribution.</li>
+<li>These findings represent associations rather than causal
+relationships.</li>
+</ul>
+</div>
+
+
+
+</div>
+</div>
+
+</div>
+
+<script>
+
+// add bootstrap table styles to pandoc tables
+function bootstrapStylePandocTables() {
+  $('tr.odd').parent('tbody').parent('table').addClass('table table-condensed');
+}
+$(document).ready(function () {
+  bootstrapStylePandocTables();
+});
+
+
+</script>
+
+<!-- tabsets -->
+
+<script>
+$(document).ready(function () {
+  window.buildTabsets("TOC");
+});
+
+$(document).ready(function () {
+  $('.tabset-dropdown > .nav-tabs > li').click(function () {
+    $(this).parent().toggleClass('nav-tabs-open');
+  });
+});
+</script>
+
+<!-- code folding -->
+<script>
+$(document).ready(function () {
+  window.initializeCodeFolding("show" === "show");
+});
+</script>
+
+<script>
+$(document).ready(function ()  {
+
+    // temporarily add toc-ignore selector to headers for the consistency with Pandoc
+    $('.unlisted.unnumbered').addClass('toc-ignore')
+
+    // move toc-ignore selectors from section div to header
+    $('div.section.toc-ignore')
+        .removeClass('toc-ignore')
+        .children('h1,h2,h3,h4,h5').addClass('toc-ignore');
+
+    // establish options
+    var options = {
+      selectors: "h1,h2,h3",
+      theme: "bootstrap3",
+      context: '.toc-content',
+      hashGenerator: function (text) {
+        return text.replace(/[.\\/?&!#<>]/g, '').replace(/\s/g, '_');
+      },
+      ignoreSelector: ".toc-ignore",
+      scrollTo: 0
+    };
+    options.showAndHide = true;
+    options.smoothScroll = true;
+
+    // tocify
+    var toc = $("#TOC").tocify(options).data("toc-tocify");
+});
+</script>
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
