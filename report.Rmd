@@ -9,6 +9,36 @@ output:
       smooth_scroll: TRUE
     self_contained: FALSE
 ---  
+
+<style>
+details {
+  margin-bottom: 16px;
+}
+
+
+summary {
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+}
+
+/* Smooth slide-and-fade when opening */
+details[open] > *:not(summary) {
+  animation: fadeIn 0.35s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+</style>  
+
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
 library(here)
