@@ -63,17 +63,19 @@ gaps <- filter(tracts, remaining_gap)
 #nyc-access-map {scroll-margin-top:78px; clear:both;}
 </style>
 
-Across New York City, the median distance to the nearest commercial gym was **`r km(high$nearest_commercial_km)`** in the highest quartile of adult diabetes prevalence and **`r km(low$nearest_commercial_km)`** in the lowest.
+How far is the nearest gym? In the quarter of New York City census tracts with the highest estimated adult diabetes prevalence, the median distance to a commercial gym was **`r km(high$nearest_commercial_km)`**. In the quarter with the lowest prevalence, it was **`r km(low$nearest_commercial_km)`**.
 
-We examined three questions across `r num(nrow(tracts))` census tracts.
+Commercial gyms are only one part of New York City’s fitness resources. Where gyms are scarce, a public recreation center may be the closest place to exercise. Whether these centers narrow the distance gap depends on how close they are to the communities with the least access to commercial gyms.
 
-1. Where is estimated diabetes prevalence highest?
-2. How does commercial gym access vary with prevalence?
-3. Where do public recreation centers offer a closer option, and [where do gaps remain](#nyc-access-map)?
+We examined three questions across `r num(nrow(tracts))` NYC census tracts.
 
-## Geographic Distribution of Diabetes
+1. Where is the estimated prevalence of diagnosed diabetes highest among adults?
+2. Are tracts with higher prevalence less likely to have a commercial gym within their boundaries, and how far away is the nearest gym?
+3. How much does including public recreation centers narrow the distance gap, and [where do gaps remain](#nyc-access-map)?
 
-The map shows the estimated percentage of adults with diagnosed diabetes in each tract. Higher estimates were concentrated in parts of the Bronx, Queens, and Brooklyn.
+## Geographic Distribution of Diabetes Prevalence
+
+We began by mapping the estimated percentage of adults aged 18 and older with diagnosed diabetes in each census tract. The darker areas on the map show concentrations of higher prevalence in parts of the Bronx, Queens, and Brooklyn. The table summarizes these estimates by borough, giving each tract equal weight.
 
 <div class="diabetes-overview">
 <div>
@@ -93,20 +95,26 @@ tracts |>
 
 ```
 
-The median tract prevalence in the Bronx was more than twice that in Manhattan. Each tract contributes equally to its borough’s median.
+The Bronx had the highest median tract prevalence, more than twice the median in Manhattan.
 
 </div>
 </div>
 
-<p class="fig-caption">CDC PLACES, 2025 release. Gray indicates tracts without an estimate.</p>
+<p class="fig-caption">CDC PLACES, 2025 release. Gray indicates the `r sum(is.na(gap_geo$diabetes_prev))` tracts without a matched estimate. We excluded these tracts from the comparisons below.</p>
 
-## Commercial Gym Access
+## Commercial Gym Access and Diabetes Prevalence
 
-We ranked tracts by diabetes prevalence and divided them into four nearly equal groups, from Q1 (lowest) to Q4 (highest). The share with a commercial gym inside the tract declined from **`r pct(low$n_commercial_gym > 0)` in Q1** to **`r pct(high$n_commercial_gym > 0)` in Q4**.
+Prevalence also varied within each borough. To compare areas with similar prevalence across the city, we ranked all `r num(nrow(tracts))` tracts with estimates and divided them into four nearly equal groups. We use these same quartiles throughout the analysis, from **Q1 (lowest prevalence)** to **Q4 (highest prevalence)**.
 
-Because the nearest gym may lie outside a tract, we also measured straight-line distance from its 2020 Census population center to the closest gym anywhere in NYC. The median distance in Q4 was more than three times that in Q1.
+We first counted how many tracts contained at least one commercial gym. The share declined across all four quartiles, from **`r pct(low$n_commercial_gym > 0)` in Q1** to **`r pct(high$n_commercial_gym > 0)` in Q4**.
+
+A gym just across a tract boundary can still be the closest option for residents. To account for this, we measured the straight-line distance from each tract’s 2020 Census population center to the nearest commercial gym anywhere in NYC. The population center gives more weight to the parts of a tract where more people live.
+
+Even when we included gyms across tract boundaries, the median distance in Q4 was more than three times the median in Q1.
 
 ### Gym Density and Diabetes Prevalence
+
+Two tracts can each have one gym but differ considerably in population. To compare the number of gyms relative to the adult population, we calculated **commercial gyms per 10,000 adults** in each tract. We then used an unadjusted linear regression to examine how estimated diabetes prevalence varied with gym density across all tracts.
 
 ```{r gym-density-regression, echo=TRUE}
 # Fit the unadjusted model and check sensitivity to the most influential tract.
@@ -117,20 +125,24 @@ gym_check <- update(gym_fit, data = tracts[-influential, ])
 
 ```
 
-In an unadjusted linear regression, each additional commercial gym per 10,000 adults was associated with a **`r sprintf("%.2f", -coef(gym_fit)[["gyms_per_10k_adults"]])` percentage point decrease** in estimated diabetes prevalence across tracts. Gym density explained **`r sprintf("%.1f%%", 100 * summary(gym_fit)$r.squared)`** of the variation. When we excluded the most influential tract by Cook’s distance, the slope remained negative (`r sprintf("%.2f", coef(gym_check)[["gyms_per_10k_adults"]])` percentage points).
+On average, tracts with one more commercial gym per 10,000 adults had an estimated diabetes prevalence **`r sprintf("%.2f", -coef(gym_fit)[["gyms_per_10k_adults"]])` percentage points lower**. When we excluded the most influential tract, identified using Cook’s distance, the estimated difference was `r sprintf("%.2f", -coef(gym_check)[["gyms_per_10k_adults"]])` percentage points lower. The direction of the association held, although its magnitude was sensitive to that observation.
 
-## Public Recreation Centers
+Gym density alone explained **`r sprintf("%.1f%%", 100 * summary(gym_fit)$r.squared)`** of the variation in prevalence across tracts. The regression describes a modest association and leaves most of the geographic variation unexplained.
 
-We compared the nearest commercial gym with the nearest of 37 NYC Parks recreation centers. A public center was closer in **`r nrow(closer)` tracts (`r pct(tracts$improved)`)**. This was more common in Q4 (**`r pct(high$improved)`**) than in Q1 (**`r pct(low$improved)`**).
+## The Role of Public Recreation Centers
+
+The commercial gym comparison showed that tracts with higher diabetes prevalence were less likely to contain a gym and tended to be farther from one. How often did a public recreation center offer a closer alternative in those same areas?
+
+Using the same population center for each tract, we compared the distance to the nearest commercial gym with the distance to the nearest of 37 NYC Parks recreation centers. A public center was closer in **`r nrow(closer)` tracts (`r pct(tracts$improved)`)**. The share rose from **`r pct(low$improved)` in Q1** to **`r pct(high$improved)` in Q4**, reversing the pattern we observed for commercial gym presence.
 
 ```{r fitness-access-comparison, out.width="100%", fig.alt="Across groups 1 through 4, the share of tracts with a commercial gym falls, while the share with a closer public option rises."}
 knitr::include_graphics("diabetes/fitness_access_by_diabetes_quartile.png")
 
 ```
 
-<p class="fig-caption">Blue shows the share of tracts with a commercial gym. Orange shows the share with a closer public center.</p>
+<p class="fig-caption">Each panel uses all tracts in the corresponding quartile as its denominator. A tract can contain a commercial gym and still have a public center closer to its population center.</p>
 
-Public centers offered a closer option in **`r pct(tracts$improved[tracts$n_commercial_gym == 0])`** of tracts without a commercial gym and **`r pct(tracts$improved[tracts$n_commercial_gym > 0])`** of those with one. Among the `r nrow(closer)` tracts with a closer option, the median reduction was **`r round(1000 * median(closer$distance_saved_km))` meters**.
+We also compared tracts directly by whether they contained a commercial gym. A public center was closer in **`r pct(tracts$improved[tracts$n_commercial_gym == 0])`** of tracts without a gym, compared with **`r pct(tracts$improved[tracts$n_commercial_gym > 0])`** of tracts with one. This suggests that public centers most often filled a geographic gap where commercial gyms were absent.
 
 ### Median Distance by Prevalence Quartile
 
@@ -150,17 +162,24 @@ combined_gap <- distances$either[4] - distances$either[1]
 
 ```
 
-Across all tracts, including public centers reduced the median distance from **`r km(tracts$nearest_commercial_km)` to `r km(tracts$nearest_any_km)`**. The Q4 median fell by `r round(distances$gym[4] - distances$either[4])` meters, compared with `r round(distances$gym[1] - distances$either[1])` meters in Q1. The gap between the two medians narrowed from **`r round(gym_gap)` to `r round(combined_gap)` meters**.
+The bars show how often a public center was closer. To assess **how much closer**, we calculated the difference in distance for each of the `r nrow(closer)` tracts where a public center was the nearest option. The median difference among these tracts was **`r round(1000 * median(closer$distance_saved_km))` meters**.
+
+To determine whether public centers narrowed the gap between prevalence groups, we returned to **all `r num(nrow(tracts))` tracts**, including those where the nearest facility remained a commercial gym. Across the city, the median distance was **`r km(tracts$nearest_commercial_km)`** for commercial gyms alone and **`r km(tracts$nearest_any_km)`** when we included both types of facilities.
 
 <a href="diabetes/median_distance_by_quartile.png" target="_blank" rel="noopener"><img src="diabetes/median_distance_by_quartile.png" width="100%" alt="Median distances in meters for commercial gyms alone and for either facility type, respectively. `r paste(sprintf('Q%d, %.0f and %.0f.', distances$diabetes_q, distances$gym, distances$either), collapse = ' ')`"></a>
 
-<p class="fig-caption">Each line connects two medians for the same prevalence quartile. The markers nearly overlap in Q1.</p>
+<p class="fig-caption">Each line connects the median distance to a commercial gym (blue circle) and the median distance to the nearest facility of either type (orange diamond) for the same group of tracts.</p>
 
-## Remaining Access Gaps {#remaining-gaps}
+Including public centers made the largest difference in Q4, where the median distance was `r round(distances$gym[4] - distances$either[4])` meters shorter. In Q1, the two medians differed by only `r round(distances$gym[1] - distances$either[1])` meters. As a result, the distance gap between Q4 and Q1 narrowed from **`r round(gym_gap)` to `r round(combined_gap)` meters**.
 
-Even with public centers included, **`r nrow(gaps)` tracts** ranked in the highest quarter for both diabetes prevalence and distance to the nearest facility. Queens and the Bronx accounted for **`r sum(gaps$boroname %in% c("Queens", "Bronx"))`** of these tracts.
+## Where Do Access Gaps Remain? {#remaining-gaps}
 
-In the `r sum(gaps$improved)` light orange tracts, a public center was closer than the nearest gym. In the `r sum(!gaps$improved)` dark orange tracts, the nearest facility remained a commercial gym.
+The group medians tell us how much the gap narrowed overall. To see where it persisted, we asked which high-prevalence tracts remained far from both types of facilities.
+
+We ranked tracts again, this time by distance to the nearest facility of either type. The map highlights **`r nrow(gaps)` tracts** that fell in the highest quarter for diabetes prevalence and the farthest quarter for distance. These rankings identify relative gaps within NYC. They do not define an acceptable travel distance.
+
+- In the **`r sum(gaps$improved)` light orange tracts**, a public center was closer than the nearest commercial gym, yet the distance still ranked among the longest in NYC.
+- In the **`r sum(!gaps$improved)` dark orange tracts**, the nearest facility remained a commercial gym, so including public centers left the distance unchanged.
 
 ```{r access-groups, echo=TRUE}
 # Check that the map and the two rankings identify the same tracts.
@@ -215,10 +234,14 @@ access_map |>
 
 <p class="fig-caption">Hover over a tract to see its enlarged outline. Click for distances and diabetes prevalence. Use + and − to zoom.</p>
 
+Of the `r nrow(gaps)` highlighted tracts, **`r sum(gaps$boroname == "Queens")` were in Queens and `r sum(gaps$boroname == "Bronx")` in the Bronx**. Together, these two boroughs accounted for `r pct(gaps$boroname %in% c("Queens", "Bronx"))` of the tracts where high prevalence coincided with long distances.
+
 ## Interpretation and Limitations
 
-Public centers offered a closer option most often in high-prevalence tracts, yet these tracts still had a longer median distance than those in Q1. The map shows relative rankings within NYC. Walking routes, fees, and opening hours also affect practical access.
+Public recreation centers offered a closer option most often in tracts with the highest diabetes prevalence. Even with these centers included, the median distance in Q4 remained more than half a kilometer longer than in Q1. The `r sum(gaps$improved)` light orange tracts illustrate how a public center can shorten the distance while leaving a substantial geographic gap.
 
-The OpenStreetMap inventory may omit gyms. These cross-sectional comparisons cannot establish whether gym access affects an individual’s diabetes risk.
+The map provides a starting point for examining access on the ground. A short straight-line distance can still involve a long walk if a highway or waterway separates residents from a facility. Comparing walking routes, fees, and opening hours in the highlighted tracts would help determine which options residents can realistically use.
+
+The OpenStreetMap inventory may omit gyms, and a single population center cannot represent every resident’s starting point. These cross-sectional data describe associations between tract characteristics. They cannot establish whether access to a gym affects an individual’s diabetes risk.
 
 See [Our Groundwork](data.html) for data sources and the [full report](report.html) for methods and findings.
