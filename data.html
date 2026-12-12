@@ -33,6 +33,7 @@
 <link href="site_libs/tocify-1.9.1/jquery.tocify.css" rel="stylesheet" />
 <script src="site_libs/tocify-1.9.1/jquery.tocify.js"></script>
 <script src="site_libs/navigation-1.1/tabsets.js"></script>
+<script src="site_libs/navigation-1.1/codefolding.js"></script>
 <link href="site_libs/highlightjs-9.12.0/textmate.css" rel="stylesheet" />
 <script src="site_libs/highlightjs-9.12.0/highlight.js"></script>
 <link href="site_libs/font-awesome-6.5.2/css/all.min.css" rel="stylesheet" />
@@ -222,6 +223,9 @@ $(document).ready(function () {
 </style>
 
 <!-- code folding -->
+<style type="text/css">
+.code-folding-btn { margin-bottom: 4px; }
+</style>
 
 
 
@@ -366,6 +370,14 @@ div.tocify {
 
 <div id="header">
 
+<div class="btn-group pull-right float-right">
+<button type="button" class="btn btn-default btn-xs btn-secondary btn-sm dropdown-toggle" data-toggle="dropdown" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><span>Code</span> <span class="caret"></span></button>
+<ul class="dropdown-menu dropdown-menu-right" style="min-width: 50px;">
+<li><a id="rmd-show-all-code" href="#">Show All Code</a></li>
+<li><a id="rmd-hide-all-code" href="#">Hide All Code</a></li>
+</ul>
+</div>
+
 
 
 <h1 class="title toc-ignore">Our Grounword: Data Sources, Cleaning, and
@@ -374,6 +386,219 @@ Methods</h1>
 </div>
 
 
+<pre class="r"><code>library(tidyverse)
+library(jsonlite)
+library(sf)
+library(tidycensus)
+library(htmltools)</code></pre>
+<div id="getting-fit-in-nyc-whats-out-there" class="section level2">
+<h2>Getting Fit in NYC: What’s Out There?</h2>
+<div id="data-sources-and-description" class="section level3">
+<h3>Data Sources and Description</h3>
+<ul>
+<li><p>The fitness facility data were collected from <a
+href="https://www.openstreetmap.org/">OpenStreetMap (OSM)</a>, a
+collaborative, open-source geographic database. We used <a
+href="https://overpass-turbo.eu/">Overpass Turbo</a>, a web-based tool
+that allows users to retrieve specific OSM features based on geographic
+locations and tag criteria. We queried fitness-related facilities across
+New York City, including fitness centres, fitness stations, sports
+centres, and facilities with activity-related tags or names containing
+terms such as yoga, Pilates, weightlifting, and CrossFit. The query
+returned a total of 874 fitness-related facilities, which were exported
+as a JSON file for further analysis.</p></li>
+<li><p>NYC borough boundary data were obtained from <a
+href="https://data.cityofnewyork.us/City-Government/Borough-Boundaries/gthc-hcne/about_data">NYC
+Open Data</a>. These geographic boundaries were used to identify the
+five boroughs of New York City and provide geographic context for the
+spatial analysis.</p></li>
+<li><p>Neighborhood Tabulation Area (NTA) boundary data were obtained
+from <a
+href="https://data.cityofnewyork.us/City-Government/Census-Demographics-at-the-Neighborhood-Tabulation/rnsn-acs2/about_data">NYC
+Open Data</a>.These boundaries were used to define neighborhood-level
+geographic units for analyzing the distribution of fitness facilities
+and demographic characteristics across NYC.</p></li>
+<li><p>We used the <code>tidycensus</code> R package to retrieve
+American Community Survey (ACS) estimates at the census tract
+level.</p></li>
+</ul>
+<p>Although the NTA dataset provides population information from the
+2020 Census, we used 2024 census tract-level estimates to obtain more
+recent demographic information. These data were subsequently matched and
+aggregated to NTA boundaries to support neighborhood-level analysis.</p>
+</div>
+<div id="data-cleaning-and-processing" class="section level3">
+<h3>Data Cleaning and Processing</h3>
+<p><strong>1. The Fitness Facility Data</strong></p>
+<pre class="r"><code>data = fromJSON(&quot;data_import/nyc_fitness_facilities_main.json&quot;) 
+
+gym_data = data[[&quot;elements&quot;]]|&gt;
+  unnest_wider(tags, names_sep = &quot;_&quot;)|&gt;
+  unnest_wider(center, names_sep = &quot;_&quot;)
+
+unnamed_no_sport &lt;- gym_data |&gt;
+  filter(
+    (is.na(tags_name) | tags_name == &quot;&quot;),
+    (is.na(tags_sport) | tags_sport == &quot;&quot;)
+  ) 
+
+
+
+exclude_ids = c(2555126598,
+                2863260454,
+                7093921940,
+                7177579536,
+                9668871087,
+                13101010260) 
+
+gym_clean = gym_data |&gt;
+  filter(!id %in% exclude_ids)|&gt;
+  select(type,
+         id,
+         lat,
+         lon,
+         center_lat,
+         center_lon,
+         tags_name,
+         tags_leisure,
+         tags_sport
+         )|&gt; # select relavant variables
+  rename_with(~ str_remove(.x, &quot;^tags_&quot;))|&gt;
+  rename_with(~ str_remove(.x, &quot;^addr:&quot;)) 
+
+gym_clean = gym_clean|&gt;
+  mutate(
+    lat = coalesce(lat, center_lat),
+    lon = coalesce(lon, center_lon)
+  )|&gt;
+  select(-center_lat, -center_lon)</code></pre>
+<p>The original JSON data were extracted and expanded into separate
+columns. Records with missing names or sport information were checked on
+OpenStreetMap and Google Maps to verify their purpose. Unrelated
+businesses, such as shops and restaurants, were excluded. Column names
+were simplified, and center coordinates were used for ways and relations
+to obtain consistent geographic locations.</p>
+<p><strong>2. Geographic Boundary Data</strong></p>
+<pre class="r"><code>nta = st_read(&quot;data_import/2020_Neighborhood_Tabulation_Areas_(NTAs)_20261126.geojson&quot;,
+              quiet = T)
+boro = st_read(&quot;data_import/Borough_Boundaries_20261204.geojson&quot;, quiet = T)</code></pre>
+<p>The 2020 NTA boundaries and NYC borough boundaries were obtained from
+NYC Open Data and imported into R using the <code>sf</code> package for
+subsequent spatial analysis.</p>
+<p><strong>3. Census Tract and NTA Integration</strong></p>
+<pre class="r"><code>v24 = load_variables(2024, &quot;acs5&quot;)
+
+tract_geo = get_acs(
+  geography = &quot;tract&quot;,
+  variables = &quot;B01003_001&quot;,
+  state = &quot;NY&quot;,
+  county = c(
+    &quot;Bronx&quot;,
+    &quot;Kings&quot;,
+    &quot;New York&quot;,
+    &quot;Queens&quot;,
+    &quot;Richmond&quot;
+  ),
+  year = 2024,
+  geometry = T
+)
+
+tract_geo = tract_geo|&gt;
+  select(-variable, -estimate, -moe)
+
+nta = st_transform(nta, 2263)
+tract_geo = st_transform(tract_geo, 2263)
+
+tract_nta = st_intersection(
+  tract_geo |&gt; select(GEOID, NAME),
+  nta |&gt; select(nta2020, ntaname, boroname)
+)
+
+tract_nta = tract_nta|&gt;
+  mutate(overlap_area = as.numeric(st_area(geometry)))
+
+tract_nta_main = tract_nta|&gt;
+  st_drop_geometry()|&gt;
+  group_by(GEOID)|&gt;
+  slice_max(overlap_area, n = 1, with_ties = F)|&gt;
+  ungroup()|&gt;
+  select(GEOID, nta2020, ntaname, boroname)
+
+tract_geo = tract_geo|&gt;
+  left_join(tract_nta_main, by = &quot;GEOID&quot;)
+
+tract_geo = tract_geo|&gt;
+  mutate(
+    nta_status = if_else(
+      is.na(ntaname),
+      &quot;No NTA match&quot;,
+      &quot;Matched&quot;
+    )
+  )</code></pre>
+<p>2024 Census tract geometries and 2020 NTA boundaries were imported
+and transformed to the same projected coordinate system. A spatial
+intersection was performed to match census tracts with NTAs. For tracts
+overlapping multiple NTAs, the NTA with the largest overlapping area was
+assigned. Unmatched tracts were also identified.</p>
+<p><strong>4. Population data</strong></p>
+<pre class="r"><code>age_data &lt;- get_acs(
+  geography = &quot;tract&quot;,
+  table = &quot;B01001&quot;,
+  state = &quot;NY&quot;,
+  county = c(
+    &quot;Bronx&quot;,
+    &quot;Kings&quot;,
+    &quot;New York&quot;,
+    &quot;Queens&quot;,
+    &quot;Richmond&quot;
+  ),
+  year = 2024,
+  survey = &quot;acs5&quot;
+)
+
+age_data = age_data|&gt;
+  left_join(
+    v24|&gt;
+      filter(str_detect(name, &quot;^B01001_&quot;))|&gt;
+      select(name, label),
+    by = c(&quot;variable&quot; = &quot;name&quot;)
+  )|&gt;
+  mutate(
+    clean_name = label|&gt;
+      str_remove(&quot;Estimate!!&quot;)|&gt;
+      str_remove(&quot;:$&quot;)|&gt;
+      str_replace_all(&quot;!!&quot;,&quot;_&quot;)|&gt;
+      str_to_lower()|&gt;
+      str_replace_all(&quot;[^a-z0-9]+&quot;,&quot;_&quot;)
+  )
+
+age_data = age_data |&gt;
+  select(-variable, -label)
+
+age_data = age_data|&gt;
+  separate(
+    NAME,
+    into = c(&quot;tract&quot;, &quot;borough&quot;,&quot;state&quot;),
+    sep = &quot;;&quot;,
+    remove = T
+  )
+
+age_data = age_data|&gt;
+  mutate(
+    tract = str_remove(tract, &quot;Census Tract&quot;),
+    borough = str_remove(borough, &quot;County&quot;)
+  )|&gt;
+  select(-state)
+
+population_total = age_data |&gt;
+  filter(clean_name == &quot;total&quot;) |&gt;
+  select(GEOID, tract, borough, estimate, moe)</code></pre>
+<p>2024 ACS 5-year estimates were retrieved using the
+<code>tidycensus</code> package. The total population estimates and
+margins of error (MOEs) were extracted for each census tract for
+subsequent neighborhood-level analysis.</p>
+</div>
+</div>
 <div id="cuimc-student-gym-finder" class="section level2">
 <h2>CUIMC student gym finder</h2>
 <p>We selected 15 branches, including 50 Haven and Dodge Fitness Center.
@@ -421,7 +646,7 @@ rate in seniors.<br />
 
 <hr>
 </div>
-<div id="data-cleaning-and-processing" class="section level3">
+<div id="data-cleaning-and-processing-1" class="section level3">
 <h3>Data Cleaning and Processing</h3>
 <p><strong>1. Falls outcome</strong></p>
 <ul>
@@ -503,6 +728,11 @@ $(document).ready(function () {
 </script>
 
 <!-- code folding -->
+<script>
+$(document).ready(function () {
+  window.initializeCodeFolding("hide" === "show");
+});
+</script>
 
 <script>
 $(document).ready(function ()  {
