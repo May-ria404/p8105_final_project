@@ -12,7 +12,7 @@
 
 <meta name="date" content="2026-12-01" />
 
-<title>demographics</title>
+<title>demographics data cleaning</title>
 
 <script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
 // be compatible with the behavior of Pandoc < 2.8).
@@ -349,7 +349,7 @@ display: none;
 
 
 
-<h1 class="title toc-ignore">demographics</h1>
+<h1 class="title toc-ignore">demographics data cleaning</h1>
 <h4 class="date">2026-12-01</h4>
 
 </div>
@@ -623,13 +623,17 @@ tract_geo &lt;- readRDS(
   here::here(&quot;descriptive_gym_analysis&quot;,
              &quot;tract_geo.rds&quot;))
   
+# Create Census Tract to NTA crosswalk
+nyc_tract_nta &lt;- tract_geo |&gt;
+  st_drop_geometry() |&gt;
+  select(GEOID, nta2020, ntaname, boroname, nta_status)
+
+# Save the crosswalk
+saveRDS(nyc_tract_nta, &quot;nyc_tract_nta.rds&quot;)
+
+# Add NTA information to Census Tract demographic data
 nyc_neighborhood_data &lt;- nyc_acs_analysis |&gt;
-  left_join(
-    tract_geo |&gt;
-      st_drop_geometry() |&gt;
-      select(GEOID, nta2020, ntaname, boroname, nta_status),
-    by = &quot;GEOID&quot;
-  )</code></pre>
+  left_join(nyc_tract_nta, by = &quot;GEOID&quot;)</code></pre>
 <pre class="r"><code># Aggregate Census Tracts into Neighborhoods
 nyc_neighborhood_data &lt;- nyc_neighborhood_data |&gt;
  filter(!is.na(nta2020), nta_status == &quot;Matched&quot;) |&gt;

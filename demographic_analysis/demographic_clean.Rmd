@@ -1,5 +1,5 @@
 ---
-title: "demographics"
+title: "demographics data cleaning"
 output: html_document
 date: "2026-12-01"
 ---
@@ -296,13 +296,17 @@ tract_geo <- readRDS(
   here::here("descriptive_gym_analysis",
              "tract_geo.rds"))
   
+# Create Census Tract to NTA crosswalk
+nyc_tract_nta <- tract_geo |>
+  st_drop_geometry() |>
+  select(GEOID, nta2020, ntaname, boroname, nta_status)
+
+# Save the crosswalk
+saveRDS(nyc_tract_nta, "nyc_tract_nta.rds")
+
+# Add NTA information to Census Tract demographic data
 nyc_neighborhood_data <- nyc_acs_analysis |>
-  left_join(
-    tract_geo |>
-      st_drop_geometry() |>
-      select(GEOID, nta2020, ntaname, boroname, nta_status),
-    by = "GEOID"
-  )
+  left_join(nyc_tract_nta, by = "GEOID")
 ```
 
 ```{r}
