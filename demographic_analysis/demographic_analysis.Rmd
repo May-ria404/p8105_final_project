@@ -116,17 +116,18 @@ ggplot(
     y = "Gym Density"
   ) +
   theme(
-    plot.title = element_text(face = "bold", size = 20),
-    axis.title = element_text(size = 15),
-    axis.text = element_text(size = 11),
-    strip.text = element_text(face = "bold", size = 10.5),
+    plot.title = element_text(face = "bold", size = 15),
+    axis.title = element_text(size = 13),
+    axis.text = element_text(size = 10),
+    strip.text = element_text(face = "bold", size = 7),
     panel.border = element_rect(
       color = "grey70",
       fill = NA,
       linewidth = 0.8
     ),
     panel.spacing = unit(1.2, "lines"),
-    panel.grid.minor = element_blank()
+    panel.grid.minor = element_blank(),
+    legend.position = "none"
   )
 ```
 
@@ -221,11 +222,11 @@ socio_vars <- c(
 correlation_results <- map_dfr(socio_vars, function(v) {
 
   temp <- nyc_final_analysis |>
-    select(gym_density, all_of(v)) |>
+    select(log_gym_density, all_of(v)) |>
     drop_na()
 
   test <- cor.test(
-    temp$gym_density,
+    temp$log_gym_density,
     temp[[v]],
     method = "spearman",
     exact = FALSE
