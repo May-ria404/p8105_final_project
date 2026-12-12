@@ -77,7 +77,8 @@ Our initial questions focused on different aspects that gym access and gym densi
 
 - Do the neighborhoods with the highest fall hospitalization rates among 65+ have the fewest places to do strength and balance training?  
 
-- How do nearby commercial gym availability and distance to the nearest gym differ between neighborhoods with higher and lower diabetes prevalence?
+- How does commercial gym accessibility vary across NYC neighborhoods with different levels of diabetes prevalence, and to what extent do public recreation centers narrow these disparities?
+
 <br>  
   
 ## Data  
@@ -96,6 +97,23 @@ In the fall investigation section, the following data sources are used:\
 3. `osmdata` R package. This helps us find more potential public fitness spaces within YMCA/Jewish Community Centers (JCC).\
 4. `tidycensus` R package. This pulls potential predictors/factors that might be associated with fall hospitalization rate in seniors.  
 <hr>  
+
+#### Diabetes & Gym Access
+
+The diabetes and fitness accessibility analysis integrates four primary data sources:
+
+1. [CDC PLACES, 2025 Release](https://data.cdc.gov/d/yjkw-uj5s). Census tract-level estimates of diagnosed diabetes prevalence among adults aged 18 and older, along with adult population counts and 95% confidence intervals.
+
+2. [U.S. Census Bureau, 2020 Centers of Population](https://www.census.gov/geographies/reference-files/2020/geo/2020-centers-population.html). Population-weighted geographic centers used as representative origins for measuring spatial accessibility.
+
+3. [OpenStreetMap](https://www.openstreetmap.org/). Geographic coordinates and facility classifications from the project's cleaned commercial gym inventory.
+
+4. [NYC Parks Recreation Centers](https://github.com/anna-yl6377/p8105_final_project/blob/main/data_import/fall_prevention/processed/rec_centers_sites.csv). Geographic information for 37 public recreation centers across NYC.
+
+The analysis also incorporates the project's 2024 census tract boundaries for spatial matching and visualization.
+
+<hr>
+
 
 ### Data Cleaning and Processing 
 <br>
@@ -135,6 +153,38 @@ For each visit, training starts at the later of arrival and opening. We keep a g
 
 - 59 rows in total. One row per district with fall counts, fall rates per 10k for each exercise type, and the three demographic census percentages.  
 <hr>  
+
+#### Diabetes & Gym Access
+
+**1. Diabetes prevalence and study population**
+
+- Census tract-level crude diabetes prevalence estimates were extracted from CDC PLACES and restricted to the five NYC boroughs. Geographic identifiers were standardized to 11-digit GEOIDs and matched to census tract boundaries.
+
+- Of the 2,327 census tracts in NYC, 2,231 had valid diabetes prevalence estimates and were included in the analysis. The remaining 96 tracts were retained for visualization but excluded from statistical comparisons.
+
+**2. Commercial gyms and public recreation centers**
+
+- Commercial gyms were identified using the OpenStreetMap `fitness_centre` classification, with YMCA and Jewish Community Center records excluded. The final facility inventory consisted of 670 commercial gym records and 37 public recreation centers.
+
+- Facilities were spatially matched to census tracts. Commercial gym availability was characterized by gym presence, facility counts, and the number of gyms per 10,000 adult residents.
+
+**3. Geographic accessibility measures**
+
+- Population-weighted census tract centers were selected to better reflect the residential distribution within each tract. Straight-line distances were calculated in a projected coordinate system (UTM Zone 18N) and expressed in kilometers.
+
+- Two accessibility measures were constructed: distance to the nearest commercial gym and distance to the nearest facility of either type. Both measures allowed facilities outside the tract boundary to be considered.
+
+- The difference between these two distances quantified the potential contribution of public recreation centers to geographic accessibility.
+
+**4. Master Table and analytical approach**
+
+- The final analytical dataset contained 2,231 observations, with one observation per census tract. Tracts were classified into four approximately equal groups according to estimated diabetes prevalence, from the lowest (Q1) to the highest (Q4).
+
+- An unadjusted linear regression examined the association between commercial gym density and diabetes prevalence. A sensitivity analysis assessed the influence of the observation with the largest Cook's distance.
+
+- Tracts in the highest quartile of both diabetes prevalence and distance to the nearest facility of either type were classified as having remaining geographic access gaps. These classifications represent relative geographic disparities within NYC.
+
+<hr>
 
 
 ### Exploratory Analysis  
@@ -261,8 +311,13 @@ Overall, NYC had an average of around 1,500 falls per 100,000 65+ adults. There 
 
 
 ```{r echo =FALSE}
-read_rds(here("fall_prevention", "images", "synced_plotly_fall_site.rds")) |> 
-  layout(autosize = TRUE, height = 500)
+fall_maps <- read_rds(
+  here("fall_prevention", "images", "synced_plotly_fall_site.rds")
+)
+
+attr(fall_maps, "html_dependencies")[[1]]$src <-
+  list(href = "site_libs/Leaflet.Sync-0.0.5")
+fall_maps |> layout(autosize = TRUE, height = 500)
 ```
 
 <p class="fig-caption">Figure 2: Synced Maps of Fall Rates and Exercise Sites</p>
