@@ -58,14 +58,17 @@ With this in mind, our project examines the distribution, characteristics, and a
 
 ## Related Work  
 
-Our motivation and initial questions were inspired by piror research in public health and sociology:  
+Our motivation and initial questions were inspired by prior research in public health and sociology:  
 
 - Kaufman, T. K. Neighborhood recreation facilities and facility membership are jointly associated with objectively measured physical activity. *Journal of Urban Health*, **2019**, *96*(4), 570–582.  
 
 
 - Powell, L. M. Availability of physical activity-related facilities and neighborhood demographic and socioeconomic characteristics: A national study. *American Journal of Public Health*, **2006**, *96*(9), 1676–1680.  
 
-- Cereijo, L. Access to and availability of exercise facilities in Madrid: An equity perspective. *International Journal of Health Geographics*, **2019**, *18*(15).  
+- Cereijo, L. Access to and availability of exercise facilities in Madrid: An equity perspective. *International Journal of Health Geographics*, **2019**, *18*, Article 15. 
+
+- Christine, P. J., et al. Longitudinal associations between neighborhood physical and social environments and incident type 2 diabetes mellitus: The Multi-Ethnic Study of Atherosclerosis (MESA). *JAMA Internal Medicine*, **2015**, *175*(8), 1311–1320.
+
 <br>  
 
 ## Initial Questions  
@@ -168,17 +171,21 @@ For each visit, training starts at the later of arrival and opening. We keep a g
 
 - Facilities were spatially matched to census tracts. Commercial gym availability was characterized by gym presence, facility counts, and the number of gyms per 10,000 adult residents.
 
+- The 37 public recreation centers were distributed across only 36 of NYC's 2,327 census tracts. This observation raised an additional question about whether within-tract facility counts adequately capture geographic accessibility, since residents may have access to nearby facilities across tract boundaries. The analysis was therefore extended to include distance-based measures.
+
 **3. Geographic accessibility measures**
 
-- Population-weighted census tract centers were selected to better reflect the residential distribution within each tract. Straight-line distances were calculated in a projected coordinate system (UTM Zone 18N) and expressed in kilometers.
+- Initially, a geometric point within each census tract was considered as the origin for distance calculations. However, geometric representations may poorly reflect residential concentration, particularly in irregularly shaped or sparsely populated tracts. The analysis therefore adopted the 2020 Census population-weighted mean centers to better represent the spatial distribution of residents.
 
-- Two accessibility measures were constructed: distance to the nearest commercial gym and distance to the nearest facility of either type. Both measures allowed facilities outside the tract boundary to be considered.
+- Straight-line distances were calculated in a projected coordinate system (UTM Zone 18N) and expressed in kilometers.
+
+- Two accessibility measures were constructed: distance to the nearest commercial gym and distance to the nearest facility of either type. Both measures allowed facilities outside the tract boundary to be considered. 
 
 - The difference between these two distances quantified the potential contribution of public recreation centers to geographic accessibility.
 
 **4. Master Table and analytical approach**
 
-- The final analytical dataset contained 2,231 observations, with one observation per census tract. Tracts were classified into four approximately equal groups according to estimated diabetes prevalence, from the lowest (Q1) to the highest (Q4).
+- The final analytical dataset contained 2,231 observations, with one observation per census tract. Tracts were classified into four approximately equal groups according to estimated diabetes prevalence, from the lowest (Q1) to the highest (Q4). To maintain approximately equal group sizes, tracts with identical prevalence estimates at quartile boundaries could be assigned to adjacent groups.
 
 - An unadjusted linear regression examined the association between commercial gym density and diabetes prevalence. A sensitivity analysis assessed the influence of the observation with the largest Cook's distance.
 
@@ -507,6 +514,15 @@ dm_quartiles <- dm_access |>
 dm_gap_m <- function(x) round(1000 * (x[4] - x[1]))
 dm_closer <- filter(dm_access, closer)
 dm_gaps <- filter(dm_access, gap)
+
+
+dm_rec_sites <- readRDS(
+  here::here("data_import", "diabetes", "public_rec_tract.rds")
+)
+dm_rec_ids <- unique(dm_rec_sites$GEOID)
+dm_no_local <- sum(!(dm_closer$GEOID %in% dm_rec_ids))
+dm_no_local_pct <- 100 * dm_no_local / nrow(dm_closer)
+
 dm_boroughs <- readRDS(here::here("data_import", "diabetes", "diabetes_nyc_clean.rds")) |>
   group_by(borough) |>
   summarise(median_prev = median(diabetes_prev), .groups = "drop")
@@ -578,11 +594,15 @@ bind_rows(
 
 Across tracts, each additional commercial gym per 10,000 adults was associated with **`r sprintf("%.2f", -coef(dm_fit)[["gyms_per_10k_adults"]])` percentage points lower** estimated diabetes prevalence. Gym density alone explained **`r sprintf("%.1f%%", 100 * summary(dm_fit)$r.squared)`** of the variation. Excluding the tract with the largest Cook’s distance increased the magnitude of the slope, but the association remained negative.
 
+The most influential tract contained two commercial gyms but only 206 adult residents, resulting in a density of 97.09 gyms per 10,000 adults. This observation illustrates how small population denominators can produce extreme facility density estimates. Although the negative association persisted in the sensitivity analysis, its magnitude should be interpreted with caution.
+
 **4. The Role of Public Recreation Centers**
 
 Public centers offered a closer alternative most often in the highest prevalence quartile, where commercial gym coverage was lowest. As Figure 5 shows, a public center was closer than the nearest commercial gym in **`r sprintf("%.1f%%", dm_quartiles$closer_pct[4])`** of Q4 tracts and **`r sprintf("%.1f%%", dm_quartiles$closer_pct[1])`** of Q1 tracts.
 
 Across NYC, **`r nrow(dm_closer)` tracts (`r sprintf("%.1f%%", 100 * mean(dm_access$closer))`)** had a closer public option. Among these tracts, the median difference between the two distances was **`r round(1000 * median(dm_closer$distance_saved_km))` meters**.
+
+Of the `r nrow(dm_closer)` tracts with a closer public recreation center, **`r dm_no_local` (`r sprintf("%.1f%%", dm_no_local_pct)`)** contained no public recreation center within their own boundaries. This finding illustrates the importance of considering cross-boundary access when evaluating the geographic contribution of public facilities.
 
 ```{r distance, echo=FALSE, out.width="95%", fig.align="center", fig.alt="Including public centers reduced the gap in median distance between Q4 and Q1 from 613 to 516 meters."}
 
@@ -622,8 +642,26 @@ In `r sum(dm_gaps$closer)` of the `r nrow(dm_gaps)` tracts, a public center was 
 4. Total number of exercise sites is not associated with senior fall hospitalization rate, with or without adjustments for poverty status and living alone or not.
 
 </details>
+
+
+<details>
+  <summary><h4 style="display:inline;">Diabetes & Gym Access</h4></summary>
+
+1. Estimated adult diabetes prevalence varied substantially across NYC, with the highest median tract prevalence in the Bronx (15.10%) and the lowest in Manhattan (7.25%).
+
+2. Commercial gym accessibility declined with increasing diabetes prevalence. Only 5.7% of tracts in the highest prevalence quartile contained a commercial gym, compared with 40.1% in the lowest quartile.
+
+3. Commercial gym density was negatively associated with diabetes prevalence. However, gym density alone explained only 3.0% of the variation in prevalence across census tracts.
+
+4. Public recreation centers provided a closer exercise option in 268 census tracts (12.0%). Their contribution was greatest in the highest prevalence quartile, narrowing the median distance gap between the highest and lowest quartiles from 613 to 516 meters.
+
+5. Despite the inclusion of public recreation centers, 193 census tracts remained in the highest quartile for both diabetes prevalence and distance to the nearest facility. Queens and the Bronx accounted for 77.2% of these tracts.
+
+</details>
+
 <br><br>
-  
+
+
 ### Limitations  
 
 <details>
@@ -636,9 +674,28 @@ In `r sum(dm_gaps$closer)` of the `r nrow(dm_gaps)` tracts, a public center was 
 3. **Ecological, cross-sectional design.** Everything in this analysis is at the community-district level, so it is not allowed to apply any null finding/association to any individual.
 
 </details>  
+
+
+<details>
+  <summary><h4 style="display:inline;">Diabetes & Gym Access</h4></summary>
+
+1. **Ecological and cross-sectional design.** The analysis examines associations at the census tract level. These findings cannot establish whether individual access to fitness facilities influences diabetes risk or whether greater gym availability leads to lower diabetes prevalence.
+
+2. **Potential confounding.** The regression model was unadjusted. Differences in age composition, socioeconomic conditions, population density, and other neighborhood characteristics may contribute to the observed association. Spatial correlation between neighboring tracts was also not accounted for.
+
+3. **Measurement of geographic accessibility.** Straight-line distances from population-weighted tract centers approximate geographic proximity. Actual accessibility may differ due to street networks, physical barriers, transportation options, membership fees, and operating hours.
+
+4. **Data coverage and temporal differences.** OpenStreetMap may omit or misclassify fitness facilities. Additionally, the population centers, diabetes estimates, and facility inventories represent different time periods, which may introduce measurement inconsistencies.
+
+5. **Relative definition of access gaps.** Quartile-based classifications identify areas with comparatively limited access within NYC. These thresholds do not establish an absolute standard for adequate fitness accessibility.
+
+6. **Model-based prevalence estimates.** CDC PLACES provides small-area estimates of diabetes prevalence derived from statistical modeling. The regression analysis used these point estimates without incorporating their estimation uncertainty, which may affect the precision of the results.
+
+</details>
+
 <br><br>  
 
-  
+
 ### So What? What's Next?  
 
 <details>
@@ -652,3 +709,18 @@ In `r sum(dm_gaps$closer)` of the `r nrow(dm_gaps)` tracts, a public center was 
 
 </details>
 
+
+<details>
+  <summary><h4 style="display:inline;">Diabetes & Gym Access</h4></summary>
+
+- Public recreation centers may play an important role in supplementing commercial fitness resources, particularly in neighborhoods with higher diabetes prevalence and limited commercial gym coverage.
+
+- The 193 census tracts identified as having remaining geographic access gaps provide a starting point for further community-level assessment. The concentration of these tracts in Queens and the Bronx warrants closer examination of local fitness resources and barriers to participation.
+
+- Future research could incorporate pedestrian network distances, public transportation, membership costs, and operating hours to assess practical accessibility more accurately.
+
+- Multivariable regression and spatial modeling could help determine whether the observed association persists after accounting for neighborhood characteristics and spatial dependence.
+
+- Longitudinal data and individual-level physical activity measures could further clarify how changes in fitness accessibility relate to exercise participation and diabetes outcomes over time.
+
+</details>
