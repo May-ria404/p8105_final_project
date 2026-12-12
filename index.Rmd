@@ -11,7 +11,7 @@ output:
 New York City has almost 900 gyms—but just because one shows up on the map doesn't mean it fits your life. Where it is, what it costs, when it's open, and who it's actually designed for all make a difference in whether people can stick with staying active. And those things look different from one neighborhood to the next.  
 
 
-This project looks *beyond the gym* to ask a bigger question: How well do fitness resources actually line up with the people and health needs of each community? We start with a [citywide overview](gym.html) of where facilities and gym chains are located, then follow three stories:
+This project looks *beyond the gym* to ask a bigger question: How well do fitness resources actually line up with the people and health needs of each community? We start with a [citywide overview](gym.html) of where facilities and gym chains are located, then explore how demographic and socioeconomic factors relate to gym density across NYC neighborhoods [What Shapes Gym Density](demo_web.html), before diving into three community-focused stories:
 
 - **[CUIMC Student Gym Guide](cumc_guide.html):** which gyms fit a student's commute, schedule, and budget from 50 Haven  
 
