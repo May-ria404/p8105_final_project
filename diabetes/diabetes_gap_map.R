@@ -1,7 +1,6 @@
 # NYC diabetes and fitness access | interactive census tract map
 
 # Use build_gap_map(gap_geo) with the analysis object, or build_gap_map()
-
 # from the project to reproduce the map from the two shared RDS files.
 
 prepare_gap_data <- function() {
@@ -20,9 +19,32 @@ prepare_gap_data <- function() {
       remaining_gap = diabetes_q == 4 & distance_q == 4,
       improved = distance_saved_km > 0
     )
-  tracts |>
-    dplyr::select(GEOID, boroname, ntaname) |>
+  # Preserve the sf geometry even when the script is sourced in a fresh R session.
+  tracts[, c("GEOID", "boroname", "ntaname")] |>
     dplyr::left_join(ranked, by = "GEOID")
+}
+
+# Make a small standalone drawing of each tract for the hover label.
+# Each outline gets its own scale. Distances and the map layer stay unchanged.
+tract_preview <- function(shape, color, place, id) {
+  # A multipolygon can contain islands and holes. Draw each ring separately.
+  rings <- do.call(c, shape)
+  xy <- do.call(rbind, rings)
+  x <- xy[, 1] - min(xy[, 1])
+  y <- max(xy[, 2]) - xy[, 2]
+  scale <- 124 / max(x, y)
+  x <- round(68 + (x - max(x) / 2) * scale)
+  y <- round(68 + (y - max(y) / 2) * scale)
+  groups <- rep(seq_along(rings), vapply(rings, nrow, integer(1)))
+  paths <- vapply(split(paste(x, y), groups), paste, character(1), collapse = " ")
+  outline <- paste0("M", paths, "Z", collapse = " ")
+
+  htmltools::HTML(paste0(
+    "<svg width='136' height='136' viewBox='0 0 136 136' aria-hidden='true'>",
+    "<path d='", outline, "' fill='", color, "' fill-rule='evenodd' ",
+    "stroke='#233e50' stroke-width='1.6' stroke-linejoin='round'/></svg>",
+    "<strong>", place, "</strong><br>Tract ", id
+  ))
 }
 
 build_gap_map <- function(gap_geo = prepare_gap_data()) {
@@ -67,9 +89,13 @@ build_gap_map <- function(gap_geo = prepare_gap_data()) {
     )), "</div>"
   )
 
+  # Draw the previews in projected coordinates, separate from the live map.
+  previews <- Map(tract_preview, sf::st_geometry(sf::st_transform(g, 32618)),
+                  colors[group], place, g$GEOID)
+
   # Draw the tract layer directly so the page works without a basemap API key.
-  
-  m <- leaflet(g, width = "100%", height = 570, options = leafletOptions(
+
+  leaflet(g, width = "100%", height = 650, options = leafletOptions(
     zoomSnap = 0.25, zoomDelta = 0.5, preferCanvas = FALSE,
     scrollWheelZoom = FALSE, attributionControl = TRUE
   )) |>
@@ -78,54 +104,17 @@ build_gap_map <- function(gap_geo = prepare_gap_data()) {
       fillOpacity = ifelse(group <= 2L, 0.96, 0.88),
       color = ifelse(group <= 2L, colors[group], "#FFFFFF"),
       weight = ifelse(group <= 2L, 0.85, 0.3), smoothFactor = 0.3,
-      label = paste(g$ntaname, g$boroname, sep = ", "),
-      labelOptions = labelOptions(textsize = "12px", offset = c(12, -8)),
-      popup = popup, popupOptions = popupOptions(maxWidth = 255),
+      label = previews,
+      labelOptions = labelOptions(
+        className = "tract-preview", textsize = "13px", direction = "auto",
+        style = list("white-space" = "normal", "width" = "170px",
+                     "text-align" = "center", "padding" = "9px",
+                     "pointer-events" = "none")
+      ),
+      popup = popup, popupOptions = popupOptions(maxWidth = 255, offset = c(0, -18)),
       highlightOptions = highlightOptions(color = "#18354A", weight = 1.8,
                                           opacity = 1, bringToFront = FALSE)
     ) |>
     addLegend(position = "bottomleft", colors = colors, labels = labels,
               opacity = 1, title = "Fitness access gaps")
-
-  # Enlarge a non-interactive copy only.
-  # The original hit area stays fixed, 
-  # so hovering over a neighboring tract still selects the correct tract.
-  
-  htmlwidgets::onRender(m, "
-    function(el, x) {
-      var map = this, copy = null;
-      function clearCopy() {
-        if (copy) copy.remove();
-        copy = null;
-      }
-      map.on('zoomstart movestart popupopen', clearCopy);
-      el.addEventListener('mouseleave', clearCopy);
-      map.eachLayer(function(layer) {
-        if (!(layer instanceof L.Polygon)) return;
-        layer.on('mouseout click', clearCopy);
-        layer.on('mouseover', function() {
-          clearCopy();
-          if (window.matchMedia('(hover: none)').matches) return;
-          var path = layer.getElement();
-          if (!path || !path.getBBox) return;
-          var b = path.getBBox(), size = Math.max(b.width, b.height);
-          if (size < 1 || size >= 40) return;
-          var scale = Math.min(2.6, 40 / size);
-          var cx = b.x + b.width / 2, cy = b.y + b.height / 2;
-          copy = path.cloneNode(false);
-          copy.removeAttribute('id');
-          copy.setAttribute('class', 'tract-hover-copy');
-          copy.setAttribute('aria-hidden', 'true');
-          copy.style.pointerEvents = 'none';
-          copy.setAttribute('stroke', '#18354A');
-          copy.setAttribute('stroke-opacity', '1');
-          copy.setAttribute('stroke-width', 1.3 / scale);
-          copy.setAttribute('fill-opacity', '0.55');
-          copy.setAttribute('transform', 'translate(' + cx + ' ' + cy + ') scale(' +
-            scale + ') translate(' + (-cx) + ' ' + (-cy) + ')');
-          path.parentNode.appendChild(copy);
-        });
-      });
-    }
-  ")
 }

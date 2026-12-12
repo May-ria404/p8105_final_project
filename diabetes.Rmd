@@ -34,8 +34,6 @@ low <- filter(tracts, diabetes_q == 1)
 high <- filter(tracts, diabetes_q == 4)
 closer <- filter(tracts, improved)
 gaps <- filter(tracts, remaining_gap)
-example_tract <- filter(tracts, GEOID == "36047088800")
-stopifnot(nrow(example_tract) == 1, example_tract$remaining_gap, example_tract$improved)
 
 ```
 
@@ -56,18 +54,23 @@ stopifnot(nrow(example_tract) == 1, example_tract$remaining_gap, example_tract$i
 .leaflet-container .leaflet-popup-content > div {max-width:calc(100vw - 125px);}
 .leaflet-container .borough-name {color:#374c5b; background:none; border:none; box-shadow:none; font-weight:bold; text-shadow:0 0 3px white,0 0 5px white; pointer-events:none;}
 .leaflet-container .leaflet-tooltip {font-size:14px !important;}
+.leaflet-container .tract-preview {line-height:1.35; color:#233e50; border:1px solid #ced9df; border-radius:6px; pointer-events:none;}
+.tract-preview svg {display:block; margin:0 auto 5px;}
+.tract-preview.leaflet-tooltip-left {margin-left:-30px;}
+.tract-preview.leaflet-tooltip-right {margin-left:30px;}
+.leaflet-container:has(.leaflet-popup) .tract-preview,
+.leaflet-container:has(.tract-preview) .borough-name {display:none;}
+@media (hover:none) { .tract-preview {display:none;} }
 .leaflet-container .legend {color:#273746; background:rgba(255,255,255,.96); line-height:1.45;}
-.gap-controls {display:flex; flex-wrap:wrap; gap:10px; margin:12px 0; scroll-margin-top:70px;}
-.gap-controls button {font-size:15px; padding:7px 12px; border:1px solid #0072b2; border-radius:3px; color:#0072b2; background:#fff;}
-.gap-controls button:first-child, .gap-controls button:hover {color:white; background:#0072b2;}
+#nyc-access-map {scroll-margin-top:78px; clear:both;}
 @media(max-width: 980px) {
   .diabetes-overview {grid-template-columns:minmax(0,1fr); gap:10px;}
 }
 @media(max-width: 767px) {
   #TOC {display:none;}
   h1.title {margin-top:12px; font-size:29px;}
-  .gap-controls button {font-size:14px; padding:6px 7px;}
   .leaflet-container .leaflet-top.leaflet-left {top:auto; bottom:24px; left:auto; right:9px;}
+  .leaflet-container {height:560px !important;}
   .leaflet-container .borough-name {font-size:11px !important;}
   .leaflet-container .legend {font-size:12px;}
 }
@@ -75,11 +78,11 @@ stopifnot(nrow(example_tract) == 1, example_tract$remaining_gap, example_tract$i
 
 How far is the nearest gym? In the quarter of NYC census tracts with the highest estimated adult diabetes prevalence, the median distance to a commercial gym was **`r km(high$nearest_commercial_km)`**. In the quarter with the lowest prevalence, it was **`r km(low$nearest_commercial_km)`**.
 
-Could a public recreation center offer a closer option? [Explore the interactive map](#remaining-gaps) to see where it makes a difference.
+But what if the closest place to work out is a public recreation center? [Explore the NYC map](#nyc-access-map) to see where public centers bring exercise options closer and where the longest distances remain.
 
 ## Where Is Diabetes Most Common?
 
-Each colored area on the map is a census tract, a small geographic area used to report population statistics. Darker orange indicates a higher estimated percentage of adults with diagnosed diabetes.
+Start in the Bronx, at the top of the map. Several patches of deep orange sit close together. Farther south, in Manhattan, much of the map turns lighter. Each patch is a census tract, and deeper orange means a larger share of adults are estimated to have diagnosed diabetes.
 
 <div class="diabetes-overview">
 <div>
@@ -99,37 +102,43 @@ tracts |>
 
 ```
 
-The Bronx had the highest median and Manhattan the lowest. Each tract counts equally here, regardless of its population.
+The median in the Bronx was more than twice Manhattan’s. These are medians across tracts, so a small tract counts as much as a large one.
 
 </div>
 </div>
 
 <p class="fig-caption">CDC PLACES, 2025 release. Estimates were available for `r num(nrow(tracts))` NYC tracts. Gray areas lacked a matched estimate.</p>
 
-## How Close Is a Commercial Gym?
+## Is There a Gym Nearby?
 
-We ranked tracts by diabetes prevalence and divided them into four roughly equal groups. Group 1 had the lowest prevalence and group 4 had the highest.
+Imagine looking out your window and seeing a gym across the street. If that street marks the edge of your census tract, your tract could still show up on a map as having no gym at all.
 
-In group 1, **`r pct(low$n_commercial_gym > 0)`** of tracts had a commercial gym inside their boundaries. In group 4, that share fell to **`r pct(high$n_commercial_gym > 0)`**. A gym across the street can fall outside a tract, so we also measured the straight-line distance from each tract's population center to the nearest facility, even across tract boundaries.
+So we asked two questions. Is there a commercial gym **inside** the tract? And how **close** is the nearest one, whichever side of the boundary it’s on?
+
+We lined up NYC’s `r num(nrow(tracts))` tracts with diabetes estimates from lowest to highest and split them into four roughly equal groups. Read the blue bars from left to right. The share of tracts with a gym drops from **`r pct(low$n_commercial_gym > 0)`** in the lowest group to **`r pct(high$n_commercial_gym > 0)`** in the highest.
 
 ```{r fitness-access-comparison, out.width="100%", fig.alt="Across groups 1 through 4, the share of tracts with a commercial gym falls, while the share with a closer public option rises."}
 knitr::include_graphics("diabetes/fitness_access_by_diabetes_quartile.png")
 
 ```
 
-<p class="fig-caption">The blue bars show gym presence within each tract. The orange bars show where a public center was closer than the nearest commercial gym.</p>
+<p class="fig-caption">Each bar shows the percentage of tracts in that group. Group 1 has the lowest estimated prevalence and group 4 the highest.</p>
 
-## When Is a Public Center Closer?
+The gap persisted across tract boundaries. We measured the straight-line distance from each tract’s population center to the nearest gym. The median for group 4 was more than three times the median for group 1.
 
-Including 37 NYC Parks recreation centers gave **`r nrow(closer)` tracts (`r pct(tracts$improved)`)** a closer option. Among those tracts, the median distance fell by **`r round(1000 * median(closer$distance_saved_km))` meters**. The difference was most common in group 4 (`r pct(high$improved)`) and least common in group 1 (`r pct(low$improved)`).
+## What Changes When We Include Public Centers?
 
-Public centers also made a bigger difference where there was no commercial gym within the tract. A center was closer in **`r pct(tracts$improved[tracts$n_commercial_gym == 0])`** of those tracts, compared with **`r pct(tracts$improved[tracts$n_commercial_gym > 0])`** of tracts that already had a gym.
+Look back at the orange bars. They climb as the blue bars fall. In the highest-prevalence group, **`r pct(high$improved)`** of tracts had a public recreation center closer than the nearest commercial gym. In the lowest group, that happened in just **`r pct(low$improved)`**.
+
+Across the city, the 37 NYC Parks centers offered a closer option in **`r nrow(closer)` tracts**. For those tracts, the median difference was **`r round(1000 * median(closer$distance_saved_km))` meters**.
+
+Think back to the gym across the street. Even when we counted gyms across tract boundaries, a public center was closer in **`r pct(tracts$improved[tracts$n_commercial_gym == 0])`** of tracts without a gym of their own. In tracts with a gym, that figure was **`r pct(tracts$improved[tracts$n_commercial_gym > 0])`**.
 
 ## Where Do Gaps Remain? {#remaining-gaps}
 
-Even with public centers included, **`r nrow(gaps)` tracts** ranked in the highest quarter for both diabetes prevalence and distance to the nearest facility. This comparison highlights relative gaps within NYC. It does not set a standard for how far someone should travel.
+Across NYC, the median distance to the nearest facility fell from **`r km(tracts$nearest_commercial_km)`** to **`r km(tracts$nearest_any_km)`** when we included public centers. Where did high diabetes prevalence still coincide with a long trip? The map highlights **`r nrow(gaps)` tracts** in the top 25% for both diabetes prevalence and distance to the nearest facility.
 
-Queens and the Bronx accounted for **`r sum(gaps$boroname %in% c("Queens", "Bronx"))` of the `r nrow(gaps)` tracts**. On the map, **`r sum(!gaps$improved)` dark orange tracts** saw no change in distance. The **`r sum(gaps$improved)` light orange tracts** gained a closer option but still ranked among the farthest from a facility.
+The two shades of orange tell us what changed. In **`r sum(gaps$improved)` light orange tracts**, a public center was closer than the nearest gym, but the distance still ranked among the longest in NYC. In **`r sum(!gaps$improved)` dark orange tracts**, the nearest option stayed the same.
 
 ```{r access-groups, echo=TRUE}
 # Check that the map and the two rankings identify the same tracts.
@@ -140,23 +149,28 @@ access_map <- build_gap_map(gap_geo)
 
 ```
 
-<div class="gap-controls">
-<button type="button" id="gap-example">Explore a Brooklyn tract</button>
-<button type="button" id="gap-reset">Show all of NYC</button>
-</div>
+<div id="nyc-access-map">
 
 ```{r interactive-access-map}
-# Connect the shared Leaflet map to the example and reset buttons.
+# Keep previews in view and show borough labels at the citywide scale.
 
 access_map |>
   htmlwidgets::onRender("
-    function(el, x, id) {
+    function(el, x) {
       var map = this;
-      var tract = map.layerManager.getLayer('shape', id);
-      var extent = [[x.limits.lat[0], x.limits.lng[0]],
-                    [x.limits.lat[1], x.limits.lng[1]]];
-      var example = document.getElementById('gap-example');
-      var reset = document.getElementById('gap-reset');
+      // Keep the enlarged outline inside the map, even along the waterfront.
+      function fitPreview() {
+        var frame = el.getBoundingClientRect();
+        el.querySelectorAll('.tract-preview').forEach(function(tip) {
+          tip.style.marginTop = '0px';
+          var box = tip.getBoundingClientRect();
+          var dy = Math.max(0, frame.top + 6 - box.top) -
+                   Math.max(0, box.bottom + 6 - frame.bottom);
+          tip.style.marginTop = dy + 'px';
+        });
+      }
+      el.addEventListener('mousemove', function() { requestAnimationFrame(fitPreview); });
+      map.on('tooltipopen', function() { requestAnimationFrame(fitPreview); });
       var names = L.layerGroup();
       [[40.86,-73.865,'Bronx'], [40.777,-73.975,'Manhattan'],
        [40.736,-73.805,'Queens'], [40.644,-73.956,'Brooklyn'],
@@ -170,25 +184,19 @@ access_map |>
       }
       map.on('zoomend', boroughLabels);
       boroughLabels();
-      example.onclick = function() {
-        if (!tract) return;
-        map.closePopup();
-        map.setView(tract.getBounds().getCenter(), 14, {animate:false});
-        tract.openPopup(tract.getBounds().getCenter());
-      };
-      reset.onclick = function() {
-        map.closePopup();
-        map.fitBounds(extent, {animate:false, padding:[8,8]});
-      };
     }
-  ", data = example_tract$GEOID[[1]])
+  ")
 
 ```
 
-<p class="fig-caption">Hover to enlarge small tracts. Click or tap a tract for prevalence, distances and the nearest public center. Use + and − to zoom.</p>
+</div>
 
-In one East Flatbush–Remsen Village tract, the nearest public center was **`r round(1000 * example_tract$distance_saved_km)` meters closer** than the nearest commercial gym. Even so, the closest option was still `r km(example_tract$nearest_any_km)` from the population center.
+<p class="fig-caption">Hover over a tract to see its enlarged outline. Click or tap for distances and diabetes prevalence. Use + and − to zoom.</p>
 
-Public centers helped narrow some geographic gaps. Whether residents can use a facility also depends on routes, schedules and cost. These neighborhood comparisons cannot tell us whether gym access changes an individual's diabetes risk.
+Where do the orange areas cluster? Queens and the Bronx account for **`r sum(gaps$boroname %in% c("Queens", "Bronx"))` of the `r nrow(gaps)` highlighted tracts**. That makes these two boroughs a good place to look next.
 
-See [Our Groundwork](data.html) for the project's data sources and the [full report](report.html) for methods and findings.
+What would that trip actually feel like? A straight line on a map can cross a highway or a river. The next step would be to follow walking routes and check opening hours and fees. Those details could change which place a resident would choose.
+
+<small>These rankings compare tracts within NYC. They cannot tell us whether gym access changes an individual’s diabetes risk.</small>
+
+See [Our Groundwork](data.html) for data sources and the [full report](report.html) for methods and findings.
