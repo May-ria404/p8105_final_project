@@ -394,3 +394,49 @@ quad_df |>
 <hr>
 <br>  
 
+## Discussion  
+
+### Some Key Findings  
+
+<details>
+  <summary><h4 style="display:inline;">Staying Steady at 65+</h3></summary>
+
+1. Among 5 boroughs in NYC, Staten Island had the highest fall rate in 65+ adults from 2019 to 2023.
+
+2. Bronx has the higher falls with lower access to exercise places.
+
+3. Of the 17 districts with lower fall rates and lower access to exercise sites, 14 were in Queens and Brooklyn (8 of Queens' 14 districts); none were in Staten Island.
+
+4. Total number of exercise sites is not associated with senior fall hospitalization rate, with or without adjustments for poverty status and living alone or not.
+
+</details>
+<br><br>
+  
+### Limitations  
+
+<details>
+  <summary><h4 style="display:inline;">Staying Steady at 65+ </h3></summary>
+
+1. **Time Mismatch.** Fall data were pooled over 2019-2023, but the exercise site lists are just 2026 snapshots. Some gyms and centers may not have existed or may have closed over the past several years.
+
+2. **OpenStreetMap is incomplete.** OpenStreetMap is completely volunteer-mapped, so commercial gym coverage is likely incomplete on OpenStreetMap.
+
+3. **Ecological, cross-sectional design.** Everything in this analysis is at the community-district level, so it is not allowed to apply any null finding/association to any individual.
+
+</details>  
+<br><br>  
+
+  
+### So What? What's Next?  
+
+<details>
+  <summary><h4 style="display:inline;">Staying Steady at 65+</h3></summary>
+
+- If possible, check whether districts that added more senior programs/centers later had a decreased fall hospitalization rates afterwards.
+
+- To avoid ecological fallacy, use health survey data that potentially links a person's exercise habits and health history.
+
+- An interesting finding in my section is that there are 17 out of 59 (~28.8%) districts in NYC show lower fall hospitalization rates with lower access to exercise spaces. So **what are and are not in those places that produce these results?**
+
+</details>
+
