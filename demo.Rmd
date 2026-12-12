@@ -3,7 +3,7 @@ title: "What Shapes Gym Density?"
 subtitle: "Exploring Demographic and Socioeconomic Correlates Across NYC Neighborhoods"
 output: 
   html_document:
-    code_folding: show
+    code_folding: hide
     toc: TRUE
     toc_float: TRUE
     self_contained: FALSE
@@ -216,7 +216,6 @@ knitr::kable(
 ```
 
 
-```r
 ```{r nta-model-fit, class.source="fold-hide"}
 model_summary <- summary(gym_model)
 
@@ -241,8 +240,6 @@ knitr::kable(
 
 
 ### 3.6 Multicollinearity Assessment
-
-```r
 ```{r nta-vif, class.source="fold-hide"}
 predictors <- nyc_final_analysis |>
   select(
@@ -284,8 +281,6 @@ Variance inflation factors (VIFs) ranged from 1.31 to 3.60, indicating no substa
 ## 4. Census Tract-level Analysis
 
 ### 4.1 Income and Gym Density
-
-```r
 ```{r tract-income-data, class.source="fold-hide", echo=TRUE}
 # Read Census Tract-level demographic data
 nyc_acs_analysis <- readRDS(
@@ -350,8 +345,6 @@ knitr::kable(
 ```
 
 ### 4.2 Income Scatterplot
-
-```r
 ```{r income-scatterplot, class.source="fold-hide", fig.width=8, fig.height=6}
 income_plot <- ggplot(
   income_data,
@@ -378,8 +371,6 @@ income_plot
 
 
 ### 4.3 Spearman Correlation
-
-```r
 ```{r income-correlation, class.source="fold-hide"}
 income_cor <- cor.test(
   income_data$median_household_income,
@@ -402,8 +393,6 @@ knitr::kable(
 
 
 ### 4.4 Simple Linear Regression
-
-```r
 ```{r income-regression, class.source="fold-hide"}
 income_model <- lm(
   log_gym_density ~ median_household_income,
