@@ -11,7 +11,7 @@ prepare_gap_data <- function() {
             all(d$GEOID %in% tracts$GEOID))
 
   # Rank all analyzed tracts before joining the full set of polygons.
-  
+
   ranked <- d |>
     dplyr::ungroup() |>
     dplyr::mutate(
@@ -29,7 +29,7 @@ build_gap_map <- function(gap_geo = prepare_gap_data()) {
   library(leaflet)
 
   # Keep the original geometry for analysis and exclude empty shapes only here.
-  
+
   g <- sf::st_transform(gap_geo[!sf::st_is_empty(gap_geo), ], 4326)
   group <- with(g, dplyr::case_when(
     is.na(remaining_gap) ~ 4L,
@@ -67,14 +67,15 @@ build_gap_map <- function(gap_geo = prepare_gap_data()) {
     )), "</div>"
   )
 
-  m <- leaflet(g, height = 570, options = leafletOptions(
+  # Draw the tract layer directly so the page works without a basemap API key.
+  
+  m <- leaflet(g, width = "100%", height = 570, options = leafletOptions(
     zoomSnap = 0.25, zoomDelta = 0.5, preferCanvas = FALSE,
     scrollWheelZoom = FALSE, attributionControl = TRUE
   )) |>
-    addProviderTiles("CartoDB.Positron") |>
     addPolygons(
       layerId = ~GEOID, fillColor = colors[group],
-      fillOpacity = ifelse(group <= 2L, 0.96, 0.55),
+      fillOpacity = ifelse(group <= 2L, 0.96, 0.88),
       color = ifelse(group <= 2L, colors[group], "#FFFFFF"),
       weight = ifelse(group <= 2L, 0.85, 0.3), smoothFactor = 0.3,
       label = paste(g$ntaname, g$boroname, sep = ", "),
@@ -86,8 +87,10 @@ build_gap_map <- function(gap_geo = prepare_gap_data()) {
     addLegend(position = "bottomleft", colors = colors, labels = labels,
               opacity = 1, title = "Fitness access gaps")
 
-  # Enlarge a non-interactive copy only. The original hit area stays fixed,
+  # Enlarge a non-interactive copy only.
+  # The original hit area stays fixed, 
   # so hovering over a neighboring tract still selects the correct tract.
+  
   htmlwidgets::onRender(m, "
     function(el, x) {
       var map = this, copy = null;
