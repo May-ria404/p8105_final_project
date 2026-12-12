@@ -10,76 +10,15 @@ library(tidyverse)
 
 options(tigris_use_cache = TRUE)
 ```
+# Exploratory Analysis
 
-Part 1: Process the gym data and demographic data
-```{r}
-# Read cleaned gym data
-gym_clean <- readRDS(
-  here::here("descriptive_gym_analysis", "gym_clean.rds")
-)
-
-# Read ACS data
-nyc_acs_analysis <- readRDS("nyc_acs_analysis.rds")
-
-# Create gym spatial points
-gym_points <- st_as_sf(
-  gym_clean,
-  coords = c("lon", "lat"),
-  crs = 4326,
-  remove = FALSE
-)
-
-# Download Census Tract boundaries
-nyc_tracts <- tracts(
-  state = "NY",
-  county = c("005", "047", "061", "081", "085"),
-  year = 2020,
-  cb = TRUE
-)
-
-# Transform gym points to Census Tract CRS
-gym_points <- st_transform(
-  gym_points,
-  crs = st_crs(nyc_tracts)
-)
-```
-
-```{r}
-gym_with_tract <- st_join(
-  gym_points,
-  nyc_tracts |> select(GEOID),
-  join = st_within,
-  left = TRUE
-)
-```
-
-```{r}
-gym_tract_count <- gym_with_tract |>
-  st_drop_geometry() |>
-  count(GEOID, name = "gym_count")
-```
-
-```{r}
-nyc_acs_analysis_clean <- nyc_acs_analysis |>
-  filter(total_population > 0)
-```
-
-```{r}
-nyc_final_analysis <- nyc_acs_analysis_clean |>
-  left_join(gym_tract_count, by = "GEOID") |>
-  mutate(
-    gym_count = coalesce(gym_count, 0L),
-    gym_density = gym_count / total_population * 1000
-  )
-```
-
-Part 2: Descriptive Analysis
+## Part 1. Exploratory Analysis（NTA-level）
 ```{r}
 analysis_variables <- nyc_final_analysis |>
   select(
     gym_density,
+    log_gym_density,
     gym_count,
-    median_household_income,
     poverty_rate,
     high_school_rate,
     bachelors_rate,
@@ -87,26 +26,6 @@ analysis_variables <- nyc_final_analysis |>
   )
 ```
 
-```{r}
-descriptive_stats <- analysis_variables |>
-  pivot_longer(
-    cols = everything(),
-    names_to = "variable",
-    values_to = "value"
-  ) |>
-  group_by(variable) |>
-  summarise(
-    n = sum(!is.na(value)),
-    missing = sum(is.na(value)),
-    mean = mean(value, na.rm = TRUE),
-    sd = sd(value, na.rm = TRUE),
-    median = median(value, na.rm = TRUE),
-    min = min(value, na.rm = TRUE),
-    max = max(value, na.rm = TRUE)
-  )
-
-descriptive_stats
-```
 ```{r}
 # Check zero values in gym density
 nyc_final_analysis |>
@@ -117,84 +36,49 @@ nyc_final_analysis |>
     positive_count = sum(gym_density > 0, na.rm = TRUE)
   )
 ```
-```{r}
-# Original gym density
-ggplot(nyc_final_analysis, aes(x = gym_density)) +
-  geom_histogram(
-    bins = 40,
-    fill = "#3977A8",
-    color = "white"
-  ) +
-  theme_minimal() +
-  labs(
-    title = "Distribution of Gym Density",
-    x = "Gym per 1,000 Residents",
-    y = "Number of Census Tracts"
-  )
-```
-```{r}
-# Log1p scale
-ggplot(nyc_final_analysis, aes(x = gym_density)) +
-  geom_histogram(
-    bins = 40,
-    fill = "#3977A8",
-    color = "white"
-  ) +
-  scale_x_continuous(trans = "log1p") +
-  theme_minimal() +
-  labs(
-    title = "Distribution of Gym Density (Log1p Scale)",
-    x = "Gym Density (log1p scale)",
-    y = "Number of Census Tracts"
-  )
-```
 
-Scatterplot
+Scatterplots
 ```{r}
-# Five socioeconomic variables
+# Four NTA-level socioeconomic variables
 socioeconomic_vars <- c(
   "bachelors_rate",
-  "median_household_income",
   "high_school_rate",
   "poverty_rate",
   "uninsured_rate"
 )
 
-# Create five individual scatterplots
+# Create individual scatterplots
 for (var in socioeconomic_vars) {
 
   p <- ggplot(
-  nyc_final_analysis,
-  aes(
-    x = .data[[var]],
-    y = gym_density
-  )
-) +
-  geom_point(
-    color = "#3977A8",
-    alpha = 0.25,
-    size = 1.1
+    nyc_final_analysis,
+    aes(
+      x = .data[[var]],
+      y = log_gym_density
+    )
   ) +
-  scale_y_continuous(
-    trans = "log1p"
-  ) +
-  theme_minimal(base_size = 13) +
-  labs(
-    title = "Gym Density vs. High School Attainment",
-    subtitle = "Distribution across NYC Census Tracts",
-    x = "High School Attainment Rate (%)",
-    y = "Gym Density per 1,000 Residents (log1p scale)"
-  ) +
-  theme(
-    plot.title = element_text(
-      face = "bold",
-      size = 15
-    ),
-    plot.subtitle = element_text(
-      color = "grey45"
-    ),
-    panel.grid.minor = element_blank()
-  )
+    geom_point(
+      color = "#3977A8",
+      alpha = 0.5,
+      size = 1.5
+    ) +
+    theme_minimal(base_size = 13) +
+    labs(
+      title = paste("Gym Density vs.", var),
+      subtitle = "Across NYC Neighborhood Tabulation Areas",
+      x = var,
+      y = "Log(1 + Gym Density per 1,000 Residents)"
+    ) +
+    theme(
+      plot.title = element_text(
+        face = "bold",
+        size = 15
+      ),
+      plot.subtitle = element_text(
+        color = "grey45"
+      ),
+      panel.grid.minor = element_blank()
+    )
 
   print(p)
 }
