@@ -1,0 +1,212 @@
+---
+title: "data_cleaning"
+output: 
+  html_document:
+    code_folding: hide
+    toc: TRUE
+    toc_float: TRUE
+    self_contained: FALSE
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, 
+                      warning = FALSE,
+                      message = FALSE)
+```
+
+
+```{r}
+library(tidyverse)
+library(jsonlite)
+library(sf)
+library(tidycensus)
+library(htmltools)
+```
+
+### Data Sources and Description
+
+1. The fitness facility data were collected from [OpenStreetMap (OSM)](https://www.openstreetmap.org/), a collaborative, open-source geographic database. We used [Overpass Turbo](https://overpass-turbo.eu/), a web-based tool that allows users to retrieve specific OSM features based on geographic locations and tag criteria. We queried fitness-related facilities across New York City, including fitness centres, fitness stations, sports centres, and facilities with activity-related tags or names containing terms such as yoga, Pilates, weightlifting, and CrossFit. The query returned a total of 874 fitness-related facilities, which were exported as a JSON file for further analysis.
+
+2. NYC borough boundary data were obtained from [NYC Open Data](https://data.cityofnewyork.us/City-Government/Borough-Boundaries/gthc-hcne/about_data). These geographic boundaries were used to identify the five boroughs of New York City and provide geographic context for the spatial analysis.
+
+3. Neighborhood Tabulation Area (NTA) boundary data were obtained from [NYC Open Data](https://data.cityofnewyork.us/City-Government/Census-Demographics-at-the-Neighborhood-Tabulation/rnsn-acs2/about_data).These boundaries were used to define neighborhood-level geographic units for analyzing the distribution of fitness facilities and demographic characteristics across NYC.
+
+4. We used the `tidycensus` R package to retrieve American Community Survey (ACS) estimates at the census tract level.
+
+Although the NTA dataset provides population information from the 2020 Census, we used 2024 census tract-level estimates to obtain more recent demographic information. These data were subsequently matched and aggregated to NTA boundaries to support neighborhood-level analysis.
+
+### Data Cleaning and Processing
+
+**1. The Fitness Facility Data**
+
+```{r}
+data = fromJSON("data_import/nyc_fitness_facilities_main.json") 
+
+gym_data = data[["elements"]]|>
+  unnest_wider(tags, names_sep = "_")|>
+  unnest_wider(center, names_sep = "_")
+
+unnamed_no_sport <- gym_data |>
+  filter(
+    (is.na(tags_name) | tags_name == ""),
+    (is.na(tags_sport) | tags_sport == "")
+  ) 
+
+
+
+exclude_ids = c(2555126598,
+                2863260454,
+                7093921940,
+                7177579536,
+                9668871087,
+                13101010260) 
+
+gym_clean = gym_data |>
+  filter(!id %in% exclude_ids)|>
+  select(type,
+         id,
+         lat,
+         lon,
+         center_lat,
+         center_lon,
+         tags_name,
+         tags_leisure,
+         tags_sport
+         )|> # select relavant variables
+  rename_with(~ str_remove(.x, "^tags_"))|>
+  rename_with(~ str_remove(.x, "^addr:")) 
+
+gym_clean = gym_clean|>
+  mutate(
+    lat = coalesce(lat, center_lat),
+    lon = coalesce(lon, center_lon)
+  )|>
+  select(-center_lat, -center_lon)
+```
+
+The original JSON data were extracted and expanded into separate columns. Records with missing names or sport information were checked on OpenStreetMap and Google Maps to verify their purpose. Unrelated businesses, such as shops and restaurants, were excluded. Column names were simplified, and center coordinates were used for ways and relations to obtain consistent geographic locations.
+
+**2. Geographic Boundary Data**
+
+```{r message = FALSE}
+nta = st_read("data_import/2020_Neighborhood_Tabulation_Areas_(NTAs)_20261126.geojson",
+              quiet = T)
+boro = st_read("data_import/Borough_Boundaries_20261204.geojson", quiet = T)
+```
+
+The 2020 NTA boundaries and NYC borough boundaries were obtained from NYC Open Data and imported into R using the `sf` package for subsequent spatial analysis.
+
+**3. Census Tract and NTA Integration**
+
+```{r}
+v24 = load_variables(2024, "acs5")
+
+tract_geo = get_acs(
+  geography = "tract",
+  variables = "B01003_001",
+  state = "NY",
+  county = c(
+    "Bronx",
+    "Kings",
+    "New York",
+    "Queens",
+    "Richmond"
+  ),
+  year = 2024,
+  geometry = T
+)
+
+tract_geo = tract_geo|>
+  select(-variable, -estimate, -moe)
+
+nta = st_transform(nta, 2263)
+tract_geo = st_transform(tract_geo, 2263)
+
+tract_nta = st_intersection(
+  tract_geo |> select(GEOID, NAME),
+  nta |> select(nta2020, ntaname, boroname)
+)
+
+tract_nta = tract_nta|>
+  mutate(overlap_area = as.numeric(st_area(geometry)))
+
+tract_nta_main = tract_nta|>
+  st_drop_geometry()|>
+  group_by(GEOID)|>
+  slice_max(overlap_area, n = 1, with_ties = F)|>
+  ungroup()|>
+  select(GEOID, nta2020, ntaname, boroname)
+
+tract_geo = tract_geo|>
+  left_join(tract_nta_main, by = "GEOID")
+
+tract_geo = tract_geo|>
+  mutate(
+    nta_status = if_else(
+      is.na(ntaname),
+      "No NTA match",
+      "Matched"
+    )
+  )
+```
+
+2024 Census tract geometries and 2020 NTA boundaries were imported and transformed to the same projected coordinate system. A spatial intersection was performed to match census tracts with NTAs. For tracts overlapping multiple NTAs, the NTA with the largest overlapping area was assigned. Unmatched tracts were also identified.
+
+**4. Population data**
+
+```{r}
+age_data <- get_acs(
+  geography = "tract",
+  table = "B01001",
+  state = "NY",
+  county = c(
+    "Bronx",
+    "Kings",
+    "New York",
+    "Queens",
+    "Richmond"
+  ),
+  year = 2024,
+  survey = "acs5"
+)
+
+age_data = age_data|>
+  left_join(
+    v24|>
+      filter(str_detect(name, "^B01001_"))|>
+      select(name, label),
+    by = c("variable" = "name")
+  )|>
+  mutate(
+    clean_name = label|>
+      str_remove("Estimate!!")|>
+      str_remove(":$")|>
+      str_replace_all("!!","_")|>
+      str_to_lower()|>
+      str_replace_all("[^a-z0-9]+","_")
+  )
+
+age_data = age_data |>
+  select(-variable, -label)
+
+age_data = age_data|>
+  separate(
+    NAME,
+    into = c("tract", "borough","state"),
+    sep = ";",
+    remove = T
+  )
+
+age_data = age_data|>
+  mutate(
+    tract = str_remove(tract, "Census Tract"),
+    borough = str_remove(borough, "County")
+  )|>
+  select(-state)
+
+population_total = age_data |>
+  filter(clean_name == "total") |>
+  select(GEOID, tract, borough, estimate, moe)
+```
+
+2024 ACS 5-year estimates were retrieved using the `tidycensus` package. The total population estimates and margins of error (MOEs) were extracted for each census tract for subsequent neighborhood-level analysis.
