@@ -367,6 +367,8 @@ library(tidyverse)</code></pre>
 ## ✖ dplyr::filter() masks stats::filter()
 ## ✖ dplyr::lag()    masks stats::lag()
 ## ℹ Use the conflicted package (&lt;http://conflicted.r-lib.org/&gt;) to force all conflicts to become errors</code></pre>
+<pre class="r"><code>library(sf)</code></pre>
+<pre><code>## Linking to GEOS 3.13.0, GDAL 3.8.5, PROJ 9.5.1; sf_use_s2() is TRUE</code></pre>
 <pre class="r"><code>acs_variables = load_variables(
   year = 2024,
   dataset = &quot;acs5&quot;,
@@ -450,6 +452,7 @@ library(tidyverse)</code></pre>
   uninsured_male_6 = &quot;B27001_020&quot;,
   uninsured_male_7 = &quot;B27001_023&quot;,
   uninsured_male_8 = &quot;B27001_026&quot;,
+  uninsured_male_9 = &quot;B27001_029&quot;,
 
   uninsured_female_1 = &quot;B27001_033&quot;,
   uninsured_female_2 = &quot;B27001_036&quot;,
@@ -458,7 +461,8 @@ library(tidyverse)</code></pre>
   uninsured_female_5 = &quot;B27001_045&quot;,
   uninsured_female_6 = &quot;B27001_048&quot;,
   uninsured_female_7 = &quot;B27001_051&quot;,
-  uninsured_female_8 = &quot;B27001_057&quot;
+  uninsured_female_8 = &quot;B27001_057&quot;,
+  uninsured_female_9 = &quot;B27001_057&quot;
 )
 
 insurance_raw = get_acs(
@@ -582,82 +586,6 @@ education_raw = get_acs(
   uninsured_female_8 = &quot;B27001_054&quot;,
   uninsured_female_9 = &quot;B27001_057&quot;
 )</code></pre>
-<pre class="r"><code>glimpse(nyc_acs_clean)</code></pre>
-<pre><code>## Rows: 2,327
-## Columns: 15
-## $ GEOID                       &lt;chr&gt; &quot;36005000100&quot;, &quot;36005000200&quot;, &quot;36005000400…
-## $ NAME                        &lt;chr&gt; &quot;Census Tract 1; Bronx County; New York&quot;, …
-## $ median_household_income     &lt;dbl&gt; NA, 123729, 105924, 52147, 58083, 48953, N…
-## $ income_moe                  &lt;dbl&gt; NA, 13524, 38868, 12188, 19090, 3062, NA, …
-## $ estimate_total_population.x &lt;dbl&gt; 0, 5061, 6649, 5329, 2258, 2040, 0, 0, 411…
-## $ estimate_below_poverty      &lt;dbl&gt; 0, 652, 297, 808, 507, 807, 0, 0, 2155, 15…
-## $ poverty_rate                &lt;dbl&gt; NaN, 12.882829, 4.466837, 15.162319, 22.45…
-## $ estimate_total_population.y &lt;dbl&gt; 0, 5061, 6649, 5412, 2259, 2069, 0, 0, 419…
-## $ uninsured_population        &lt;dbl&gt; 0, 287, 137, 136, 255, 306, 0, 0, 225, 322…
-## $ uninsured_rate              &lt;dbl&gt; NaN, 5.670816, 2.060460, 2.512934, 11.2881…
-## $ estimate_population_25plus  &lt;dbl&gt; 2650, 3509, 4804, 3880, 1655, 1550, 0, 0, …
-## $ high_school_or_higher       &lt;dbl&gt; 1670, 3125, 3787, 2874, 1354, 1001, 0, 0, …
-## $ bachelors_or_higher         &lt;dbl&gt; 61, 1153, 1775, 856, 487, 208, 0, 0, 164, …
-## $ high_school_rate            &lt;dbl&gt; 63.01887, 89.05671, 78.83014, 74.07216, 81…
-## $ bachelors_rate              &lt;dbl&gt; 2.301887, 32.858364, 36.948376, 22.061856,…</code></pre>
-<pre class="r"><code>summary(nyc_acs_clean)</code></pre>
-<pre><code>##        GEOID             NAME      median_household_income   income_moe    
-##  Length   :2327   Length   :2327   Min.   : 11094          Min.   :  1677  
-##  N.unique :2327   N.unique :2327   1st Qu.: 60632          1st Qu.: 14652  
-##  N.blank  :   0   N.blank  :   0   Median : 82676          Median : 22541  
-##  Min.nchar:  11   Min.nchar:  38   Mean   : 89600          Mean   : 26469  
-##  Max.nchar:  11   Max.nchar:  46   3rd Qu.:108306          3rd Qu.: 33556  
-##                                    Max.   :250001          Max.   :140904  
-##                                    NAs    :128             NAs    :141     
-##  estimate_total_population.x estimate_below_poverty  poverty_rate    
-##  Min.   :    0               Min.   :   0.0         Min.   :  0.000  
-##  1st Qu.: 2196               1st Qu.: 208.5         1st Qu.:  8.364  
-##  Median : 3355               Median : 434.0         Median : 14.178  
-##  Mean   : 3586               Mean   : 642.2         Mean   : 17.317  
-##  3rd Qu.: 4700               3rd Qu.: 843.0         3rd Qu.: 23.225  
-##  Max.   :16963               Max.   :4815.0         Max.   :100.000  
-##                                                     NAs    :88       
-##  estimate_total_population.y uninsured_population uninsured_rate  
-##  Min.   :    0               Min.   :   0.0       Min.   : 0.000  
-##  1st Qu.: 2216               1st Qu.:  74.0       1st Qu.: 2.756  
-##  Median : 3386               Median : 160.0       Median : 5.136  
-##  Mean   : 3622               Mean   : 223.2       Mean   : 6.196  
-##  3rd Qu.: 4756               3rd Qu.: 300.5       3rd Qu.: 8.411  
-##  Max.   :16963               Max.   :1635.0       Max.   :48.755  
-##                                                   NAs    :87      
-##  estimate_population_25plus high_school_or_higher bachelors_or_higher
-##  Min.   :    0              Min.   :    0         Min.   :    0.0    
-##  1st Qu.: 1588              1st Qu.: 1293         1st Qu.:  402.5    
-##  Median : 2394              Median : 1953         Median :  743.0    
-##  Mean   : 2615              Mean   : 2191         Mean   : 1088.8    
-##  3rd Qu.: 3362              3rd Qu.: 2828         3rd Qu.: 1415.0    
-##  Max.   :13888              Max.   :13458         Max.   :11734.0    
-##                                                                      
-##  high_school_rate bachelors_rate  
-##  Min.   : 20.90   Min.   :  0.00  
-##  1st Qu.: 76.12   1st Qu.: 22.92  
-##  Median : 85.37   Median : 34.83  
-##  Mean   : 83.35   Mean   : 39.20  
-##  3rd Qu.: 91.73   3rd Qu.: 51.42  
-##  Max.   :100.00   Max.   :100.00  
-##  NAs    :84       NAs    :84</code></pre>
-<pre class="r"><code>colSums(is.na(nyc_acs_clean))</code></pre>
-<pre><code>##                       GEOID                        NAME 
-##                           0                           0 
-##     median_household_income                  income_moe 
-##                         128                         141 
-## estimate_total_population.x      estimate_below_poverty 
-##                           0                           0 
-##                poverty_rate estimate_total_population.y 
-##                          88                           0 
-##        uninsured_population              uninsured_rate 
-##                           0                          87 
-##  estimate_population_25plus       high_school_or_higher 
-##                           0                           0 
-##         bachelors_or_higher            high_school_rate 
-##                           0                          84 
-##              bachelors_rate 
-##                          84</code></pre>
 <p>Combine the data with population data</p>
 <pre class="r"><code>population_by_age_and_sex &lt;- readRDS(
   here::here(&quot;descriptive_gym_analysis&quot;,
@@ -690,7 +618,39 @@ population_total &lt;- population_total |&gt;
     population_total,
     by = &quot;GEOID&quot;
   )</code></pre>
-<pre class="r"><code>saveRDS(nyc_acs_analysis, &quot;nyc_acs_analysis.rds&quot;)</code></pre>
+<pre class="r"><code># Add Neighborhood information to Census Tract data
+tract_geo &lt;- readRDS(
+  here::here(&quot;descriptive_gym_analysis&quot;,
+             &quot;tract_geo.rds&quot;))
+  
+nyc_neighborhood_data &lt;- nyc_acs_analysis |&gt;
+  left_join(
+    tract_geo |&gt;
+      st_drop_geometry() |&gt;
+      select(GEOID, nta2020, ntaname, boroname, nta_status),
+    by = &quot;GEOID&quot;
+  )</code></pre>
+<pre class="r"><code># Aggregate Census Tracts into Neighborhoods
+nyc_neighborhood_data &lt;- nyc_neighborhood_data |&gt;
+ filter(!is.na(nta2020), nta_status == &quot;Matched&quot;) |&gt;
+  group_by(nta2020, ntaname, boroname) |&gt;
+  summarise(
+    total_population = sum(total_population, na.rm = TRUE),
+    estimate_below_poverty = sum(estimate_below_poverty, na.rm = TRUE),
+    uninsured_population = sum(uninsured_population, na.rm = TRUE),
+    estimate_population_25plus = sum(estimate_population_25plus, na.rm = TRUE),
+    high_school_or_higher = sum(high_school_or_higher, na.rm = TRUE),
+    bachelors_or_higher = sum(bachelors_or_higher, na.rm = TRUE),
+    .groups = &quot;drop&quot;
+  ) |&gt;
+  mutate(
+    poverty_rate = estimate_below_poverty / total_population * 100,
+    uninsured_rate = uninsured_population / total_population * 100,
+    high_school_rate = high_school_or_higher / estimate_population_25plus * 100,
+    bachelors_rate = bachelors_or_higher / estimate_population_25plus * 100
+  )</code></pre>
+<pre class="r"><code>saveRDS(nyc_acs_analysis, &quot;nyc_acs_analysis.rds&quot;)
+saveRDS(nyc_neighborhood_data, &quot;nyc_neighborhood_data.rds&quot;)</code></pre>
 
 
 
