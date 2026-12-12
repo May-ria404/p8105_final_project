@@ -1,5 +1,5 @@
 ---
-title: "Our Grounword: Data Sources, Cleaning, and Methods"
+title: "Our Groundwork: Data Sources, Cleaning, and Methods"
 output: 
   html_document:
     code_folding: hide
@@ -210,7 +210,7 @@ population_total = age_data |>
 <br>  
 <br>  
 
-## CUIMC student gym finder  
+## CUIMC Gym Finder {#cuimc-student-gym-finder}
 
 We selected 15 branches, including 50 Haven and Dodge Fitness Center. This purposive sample covers multiple locations of several brands. We linked three tables by branch ID: [membership and facility evidence](cumc/data/nearby_gyms.csv), [regular opening hours](cumc/data/hours.csv), and [modeled subway routes](cumc/data/transit_estimates.csv). The first two tables retain source links. Some rates come from third-party listings. A facility flag records whether we found supporting evidence. An unlisted rack can therefore exclude a gym even when the gym actually has one.  
 

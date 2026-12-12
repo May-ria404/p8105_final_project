@@ -158,8 +158,8 @@ This project looks *beyond the gym* to ask a bigger question: How well do fitnes
 <div class="story-cards">
 
 <a href="cumc_guide.html" class="story-card">
-<div class="story-name">01. CUIMC Student Gym Guide</div>
-<div class="story-question">Which gyms fit a student's commute, schedule, and budget from 50 Haven</div>
+<div class="story-name">01. CUIMC Gym Finder</div>
+<div class="story-question">Which gyms fit a CUIMC student’s schedule, equipment needs and budget when starting from 50 Haven?</div>
 </a>
 
 <a href="falls.html" class="story-card">

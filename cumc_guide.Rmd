@@ -1,5 +1,5 @@
 ---
-title: "CUIMC Student Gym Guide"
+title: "CUIMC Gym Finder"
 output:
   html_document:
     toc: false
@@ -7,7 +7,7 @@ output:
 
 ## Plan a workout from 50 Haven
 
-Compare 15 Manhattan locations by subway travel time, opening hours, documented facilities and estimated cost. Choose when you can leave, how long you want to train and when you need to be home.
+Compare 15 gyms from 50 Haven. Set your departure time, workout length and return deadline, then choose the equipment you need. The app lists matching gyms by travel time and estimates the cost of your visits, including transit.
 
 <a class="btn btn-primary" id="open-planner">Open Gym Finder</a>
 
@@ -15,9 +15,9 @@ The Shiny app runs in your browser and uses November 2026 data. It may take a mo
 
 ## Try a Saturday evening
 
-Leave at 5:30 pm, train for 40 minutes and select a barbell squat rack. Compare the estimated return times and four-week costs for NYSC on West 145th Street and Chelsea Piers at Pier 60. The results depend on what each branch documents about its equipment.
+Leave 50 Haven at 5:30 pm on Saturday and plan a 40-minute workout. Set your return deadline to 11 pm and choose four visits a week for four weeks. Select “Barbell squat rack” to see how the list changes.
 
-[Read the methods and findings](report.html#cuimc-gym-finder)
+[Data and methods](data.html#cuimc-student-gym-finder) · [Saturday results](report.html#cumc-student-gym-guide-2)
 
 ```{r launch, echo=FALSE, results='asis'}
 # Bundle the public app and its three local CSVs into a Shinylive share link.

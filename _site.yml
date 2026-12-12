@@ -12,7 +12,7 @@ navbar:
           href: gym.html
         - text: "What Shapes Gym Density?"
           href: demo.html
-        - text: "CUMC Student Gym Guide"
+        - text: "CUIMC Gym Finder"
           href: cumc_guide.html
         - text: "Staying Steady at 65+"
           href: falls.html

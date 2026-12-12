@@ -56,7 +56,7 @@ times = setNames(minutes, clock_time(minutes))
 
 
 ui = fluidPage(
-  titlePanel("CUIMC Workout Planner"),
+  titlePanel("CUIMC Gym Finder"),
   sidebarLayout(
     sidebarPanel(
       selectInput("weekday", "Training day", days, selected = "Sat"),

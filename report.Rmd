@@ -84,7 +84,7 @@ Our initial questions focused on different aspects that gym access and gym densi
 
 - Are fitness options accessible and diverse across NYC?
 
-- What’s the best gym in NYC for a CUMC student?  
+- Which gyms fit a CUIMC student’s schedule, equipment needs and budget when starting from 50 Haven?
 
 - Do the neighborhoods with the highest fall hospitalization rates among 65+ have the fewest places to do strength and balance training?  
 
@@ -107,7 +107,7 @@ Our initial questions focused on different aspects that gym access and gym densi
 
 Although the NTA dataset provides population information from the 2020 Census, we used 2024 census tract-level estimates to obtain more recent demographic information. These data were subsequently matched and aggregated to NTA boundaries to support neighborhood-level analysis.
 <hr>
-#### CUMC Student Gym Guide
+#### CUIMC Gym Finder {#cumc-student-gym-guide}
 We selected 15 branches, including 50 Haven and Dodge Fitness Center. This purposive sample covers multiple locations of several brands. We linked three tables by branch ID: [membership and facility evidence](cumc/data/nearby_gyms.csv), [regular opening hours](cumc/data/hours.csv), and [modeled subway routes](cumc/data/transit_estimates.csv). The first two tables retain source links. Some rates come from third-party listings. A facility flag records whether we found supporting evidence. An unlisted rack can therefore exclude a gym even when the gym actually has one.  
 <hr>
 #### Staying Steady at 65+  
@@ -314,7 +314,7 @@ population_total = age_data |>
 
 2024 ACS 5-year estimates were retrieved using the `tidycensus` package. The total population estimates and margins of error (MOEs) were extracted for each census tract for subsequent neighborhood-level analysis.
 <hr> 
-#### CUMC Student Gym Guide  
+#### CUIMC Gym Finder {#cumc-student-gym-guide-1}
 
 For each visit, training starts at the later of arrival and opening. We keep a gym if training ends before or at closing, the return trip fits the deadline, all requested facilities are documented, and we have an eligible priced access option. Route estimates combine walking and rail segments, six minutes of waiting per paid ride, and equal outbound and return times. Costs assume a November 22 signup, four visits per week in the example, a four-week month and $3 per paid ride. They include known signup charges and minimum commitments. This measures financial commitment over a chosen training period; actual payment dates, fare caps and taxes can change out-of-pocket spending.  
 <hr>  
@@ -823,7 +823,9 @@ The histogram provides an overview of fitness facility density across NYC neighb
 Overall, this suggests an uneven distribution of fitness facilities relative to population across NYC neighborhoods. While some neighborhoods have relatively high facility availability, many others have considerably fewer facilities per capita.
 
 <hr>
-#### CUMC Student Gym Guide  
+#### CUIMC Gym Finder {#cumc-student-gym-guide-2}
+
+<span id="cuimc-gym-finder"></span>
 
 **Saturday evening example**
 
@@ -846,9 +848,9 @@ rack_options |>
   knitr::kable()
 ```
 
-Across 16 visits, NYSC on West 145th Street saves about 20 hours in transit compared with Chelsea Piers. The strength of the equipment evidence also differs. NYSC's rack description comes from a former member, while Chelsea Piers describes squat racks in its own equipment information. These estimates describe options for this student and schedule. They do not establish the best gym for all CUIMC students. Open-play basketball schedules, temporary closures and actual subway waits may change feasibility.
+The estimated return time is 7:00 pm from NYSC and 8:14 pm from Chelsea Piers. Both fit the 11 pm deadline, but only NYSC would still work if the student needed to be home by 8 pm.
 
-[Try the Gym Finder](cumc_guide.html)  
+[Try the CUIMC Gym Finder](cumc_guide.html)
 <hr>  
 
 #### Staying Steady at 65+  
@@ -1268,6 +1270,11 @@ In `r sum(dm_gaps$closer)` of the `r nrow(dm_gaps)` tracts, a public center was 
 </details>
 
 <details>
+<summary><strong>CUIMC Gym Finder</strong></summary>
+<p>For a student leaving 50 Haven at 5:30 pm on Saturday, the free campus gym closes too soon for a 40-minute workout. Of the 10 gyms that fit the schedule and had a price estimate, only two had evidence of a barbell squat rack. Over 16 visits, we estimate that choosing NYSC on West 145th Street over Chelsea Piers would save $133.28 and nearly 20 hours of travel.</p>
+</details>
+
+<details>
   <summary><strong>Staying Steady at 65+ </strong></summary>
 
 1. Among 5 boroughs in NYC, Staten Island had the highest fall rate in 65+ adults from 2019 to 2023.
@@ -1311,6 +1318,11 @@ In `r sum(dm_gaps$closer)` of the `r nrow(dm_gaps)` tracts, a public center was 
 
 4. **Geographic and temporal scope:**Future analysis could consider cross-neighborhood access and changes in facility locations over time.
 
+</details>
+
+<details>
+<summary><strong>CUIMC Gym Finder</strong></summary>
+<p>A gym can disappear from the results simply because we could not verify its equipment. A former member reported the rack at NYSC, while Chelsea Piers lists racks on its own website. Students should confirm availability before joining. The estimates use regular hours and fixed travel times, so a subway delay or a change in hours could affect a close call.</p>
 </details>
 
 <details>
