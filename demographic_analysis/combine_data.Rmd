@@ -1,0 +1,87 @@
+---
+title: "Comebine demographic and gym data"
+output: html_document
+date: "2026-12-12"
+---
+```{r} 
+library(sf)
+library(tigris)
+library(tidyverse)
+
+options(tigris_use_cache = TRUE)
+```
+
+```{r}
+# Read cleaned gym data
+gym_clean <- readRDS(
+  here::here("descriptive_gym_analysis", "gym_clean.rds")
+)
+
+# Read NTA-level demographic data
+nyc_neighborhood_data <- readRDS("nyc_neighborhood_data.rds")
+
+# Read Census Tract to NTA crosswalk
+nyc_tract_nta <- readRDS("nyc_tract_nta.rds")
+
+# Create gym spatial points
+gym_points <- st_as_sf(
+  gym_clean,
+  coords = c("lon", "lat"),
+  crs = 4326,
+  remove = FALSE
+)
+
+# Download Census Tract boundaries
+nyc_tracts <- tracts(
+  state = "NY",
+  county = c("005", "047", "061", "081", "085"),
+  year = 2020,
+  cb = TRUE
+)
+
+# Transform gym points to Census Tract CRS
+gym_points <- st_transform(
+  gym_points,
+  crs = st_crs(nyc_tracts)
+)
+
+# Match gyms to Census Tracts
+gym_with_tract <- st_join(
+  gym_points,
+  nyc_tracts |> select(GEOID),
+  join = st_within,
+  left = TRUE
+)
+
+# Count gyms by Census Tract
+gym_by_tract <- gym_with_tract |>
+  st_drop_geometry() |>
+  filter(!is.na(GEOID)) |>
+  count(GEOID, name = "gym_count")
+
+# Use tract-level data to connect gym counts with NTAs
+gym_by_nta <- nyc_tract_nta |>
+  filter(!is.na(nta2020), nta_status == "Matched") |>
+  left_join(gym_by_tract, by = "GEOID") |>
+  group_by(nta2020, ntaname) |>
+  summarise(
+    gym_count = sum(replace_na(gym_count, 0)),
+    .groups = "drop"
+  )
+
+# Combine gym and demographic data
+nyc_final_analysis <- nyc_neighborhood_data |>
+  left_join(
+    gym_by_nta,
+    by = c("nta2020", "ntaname")
+  ) |>
+  mutate(
+    gym_count = replace_na(gym_count, 0L),
+    gym_density = gym_count / total_population * 1000,
+    log_gym_density = log1p(gym_density)
+  ) |>
+  filter(total_population > 0)
+```
+```{r}
+saveRDS(nyc_final_analysis, "nyc_final_analysis.rds")
+```
