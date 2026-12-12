@@ -99,21 +99,23 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 h1 {
-  font-size: 3rem;
+  font-size: 36px;
   border-bottom: 4px solid var(--heading-color);
   padding-bottom: 15px;
   margin-bottom: 40px;
 }
 
 h2 {
-  font-size: 2rem;
+  font-size: 28px;
   border-bottom: 1px solid var(--border-color);
   padding-bottom: 10px;
 }
 
 h3 {
-  font-size: 1.8rem;
+  font-size: 22px;
 }
+
+h4 { font-size: 19px; }
 
 /* Figure captions and small notes */
 .caption, figcaption {
