@@ -1,0 +1,467 @@
+---
+title: "Commercial gyms, public recreation centers and diabetes in NYC"
+output: github_document
+---
+
+Run `01_diabetes_prevalence.Rmd` first. This notebook uses the team's facility inventories and tract polygons. It downloads 2020 population centers from the Census Bureau, so a full run requires internet access. It regenerates four RDS files in `data_import/diabetes/` and two figures in `diabetes/`.
+
+```{r access-setup}
+library(tidyverse)
+library(sf)
+
+knitr::opts_chunk$set(message = FALSE)
+
+# Load tract boundaries and the tract-level diabetes data
+
+tract_geo <- readRDS(here::here("descriptive_gym_analysis", "tract_geo.rds"))
+diabetes_geo <- readRDS(here::here("data_import", "diabetes", "diabetes_nyc_geo.rds"))
+
+```
+
+## Match public recreation centers to tracts
+
+```{r public-centers}
+rec_centers <- read_csv(
+  here::here("data_import", "fall_prevention", "processed", "rec_centers_sites.csv"),
+  show_col_types = FALSE
+)
+
+rec_points <- st_as_sf(
+  rec_centers,
+  coords = c("lon", "lat"),
+  crs = 4326,
+  remove = FALSE
+) |>
+  st_transform(st_crs(tract_geo))
+
+rec_points <- rec_points |>
+  mutate(rec_site_id = row_number())
+
+rec_tract <- st_join(
+  rec_points,
+  tract_geo |> select(GEOID),
+  join = st_within,
+  left = TRUE
+)
+
+# Each site must match exactly one tract before computing counts.
+
+stopifnot(
+  nrow(rec_tract) == nrow(rec_points),
+  !anyNA(rec_tract$GEOID),
+  !anyDuplicated(rec_tract$rec_site_id)
+)
+
+rec_counts <- rec_tract |>
+  st_drop_geometry() |>
+  count(GEOID, name = "n_public_rec")
+
+diabetes_public_geo <- diabetes_geo |>
+  left_join(rec_counts, by = "GEOID") |>
+  mutate(
+    n_public_rec = replace_na(n_public_rec, 0)
+  )
+
+diabetes_public_geo |>
+  st_drop_geometry() |>
+  summarise(
+    total_tracts = n(),
+    total_rec_sites = sum(n_public_rec),
+    tracts_with_rec = sum(n_public_rec > 0),
+    tracts_without_rec = sum(n_public_rec == 0)
+  )
+
+saveRDS(
+  rec_tract,
+  here::here("data_import", "diabetes", "public_rec_tract.rds")
+)
+
+saveRDS(
+  diabetes_public_geo,
+  here::here("data_import", "diabetes", "diabetes_public_geo.rds")
+)
+
+```
+
+## Choose a starting point for each tract
+
+We first considered a geometric point inside each tract. For the distance analysis we used the [2020 Census mean centers of population](https://www.census.gov/geographies/reference-files/2020/geo/2020-centers-population.html) to reflect where residents lived. These points represent all residents and do not identify the homes of people with diabetes.
+
+```{r population-centers}
+# Read 2020 Census tract population centers for New York State
+
+pop_centers_raw <- read_csv(
+  "https://www2.census.gov/geo/docs/reference/cenpop2020/tract/CenPop2020_Mean_TR36.txt",
+  col_types = cols(
+    .default = col_character(),
+    POPULATION = col_integer(),
+    LATITUDE = col_double(),
+    LONGITUDE = col_double()
+  )
+)
+
+# Keep NYC tracts and build the 11-digit GEOID
+
+pop_centers_nyc <- pop_centers_raw |>
+  filter(COUNTYFP %in% c("005", "047", "061", "081", "085")) |>
+  transmute(
+    GEOID = paste0(STATEFP, COUNTYFP, TRACTCE),
+    census_pop_2020 = POPULATION,
+    pop_lon = LONGITUDE,
+    pop_lat = LATITUDE
+  )
+
+# Attach population centers to tracts with diabetes estimates
+
+diabetes_pop_centers <- diabetes_public_geo |>
+  st_drop_geometry() |>
+  filter(!is.na(diabetes_prev)) |>
+  left_join(pop_centers_nyc, by = "GEOID")
+
+# Check tract counts and flag unusable population centers
+
+diabetes_pop_centers |>
+  summarise(
+    rows = n(),
+    unique_tracts = n_distinct(GEOID),
+    missing_center = sum(is.na(pop_lon) | is.na(pop_lat)),
+    zero_population = sum(census_pop_2020 == 0, na.rm = TRUE)
+  )
+
+stopifnot(
+  nrow(diabetes_pop_centers) == sum(!is.na(diabetes_geo$diabetes_prev)),
+  !anyDuplicated(diabetes_pop_centers$GEOID),
+  all(is.finite(diabetes_pop_centers$pop_lon)),
+  all(is.finite(diabetes_pop_centers$pop_lat)),
+  all(diabetes_pop_centers$census_pop_2020 > 0)
+)
+
+```
+
+## Measure distance to the nearest public center
+
+Both distance calculations use UTM zone 18N (EPSG 32618). They measure straight-line distance in kilometers and allow a facility across a tract boundary to be the closest option.
+
+```{r public-distance}
+# Convert Census population centers to points and project both layers to meters
+
+pop_points_m <- diabetes_pop_centers |>
+  st_as_sf(coords = c("pop_lon", "pop_lat"), crs = 4326, remove = FALSE) |>
+  st_transform(32618)
+
+rec_m <- st_transform(rec_tract, 32618)
+
+# Find the closest public recreation center for each tract
+
+nearest_rec <- st_nearest_feature(pop_points_m, rec_m)
+
+# Calculate paired straight-line distances and store them in kilometers
+
+distance_m <- st_distance(
+  pop_points_m,
+  rec_m[nearest_rec, ],
+  by_element = TRUE
+)
+
+diabetes_pop_access <- pop_points_m |>
+  mutate(
+    nearest_public_name = rec_m$description[nearest_rec],
+    nearest_public_km = as.numeric(distance_m) / 1000
+  )
+
+# Check that each tract has a distance and inspect the distribution
+
+nrow(diabetes_pop_access)
+sum(is.na(diabetes_pop_access$nearest_public_km))
+summary(diabetes_pop_access$nearest_public_km)
+
+# Save one row per tract with the nearest recreation center and distance in km
+
+tract_public_rec_distance <- diabetes_pop_access |>
+  st_drop_geometry() |>
+  select(GEOID, nearest_public_name, nearest_public_km)
+
+saveRDS(
+  tract_public_rec_distance,
+  here::here("data_import", "diabetes", "tract_public_rec_distance.rds")
+)
+
+```
+
+## Map the population centers
+
+```{r population-map}
+# Use the same projected coordinates for the tract outlines and population centers
+
+pop_center_outline <- st_transform(tract_geo, st_crs(pop_points_m))
+
+population_center_map <- ggplot() +
+  geom_sf(
+    data = pop_center_outline,
+    fill = "#F1F4F5", color = "#ABB7BE", linewidth = 0.13
+  ) +
+  geom_sf(data = pop_points_m, color = "#175B78", size = 0.1, alpha = 0.8) +
+  coord_sf(datum = NA) +
+  labs(
+    title = "Population centers used in the access analysis",
+    subtitle = "2,231 NYC census tracts with estimated adult diabetes prevalence",
+    caption = "Sources: U.S. Census Bureau and CDC PLACES."
+  ) +
+  theme_void(base_size = 11) +
+  theme(
+    plot.title = element_text(face = "bold", size = 16),
+    plot.caption = element_text(hjust = 0),
+    plot.margin = margin(16, 16, 13, 16)
+  )
+
+population_center_map
+
+# Export the map for the project
+
+ggsave(
+  here::here("diabetes", "tract_population_centers_map.png"),
+  plot = population_center_map,
+  width = 8, height = 7.2, dpi = 300, bg = "white"
+)
+
+```
+
+## Select and match commercial gyms
+
+Use the team's OpenStreetMap classification as a proxy for commercial gyms. Screen the fitness center records against YMCA and JCC IDs and names.
+
+```{r commercial-gyms}
+# Read the shared gym data and YMCA/JCC list
+
+gym_clean <- readRDS(here::here("descriptive_gym_analysis", "gym_clean.rds"))
+jcc_ymca <- read_csv(
+  here::here("data_import", "fall_prevention", "processed", "jcc_ymca_clean.csv"),
+  col_types = cols(osm_id = col_character())
+)
+
+# Apply the team's commercial gym classification rule
+
+y_pattern <- "YMCA|YWHA|JCC|Jewish Community| Y$"
+
+commercial_gyms <- gym_clean |>
+  filter(leisure == "fitness_centre") |>
+  mutate(id = as.character(id)) |>
+  filter(
+    !id %in% jcc_ymca$osm_id,
+    !str_detect(coalesce(name, ""), y_pattern)
+  )
+
+# Convert gym coordinates to points in the tract coordinate system
+
+gym_points <- commercial_gyms |>
+  st_as_sf(coords = c("lon", "lat"), crs = 4326, remove = FALSE) |>
+  st_transform(st_crs(tract_geo))
+
+# Match each gym to a tract and keep unmatched points for checking
+
+commercial_gym_tract <- st_join(
+  gym_points, select(tract_geo, GEOID),
+  join = st_within, left = TRUE
+)
+
+# Check for missing tract matches and repeated OSM IDs
+
+commercial_gym_tract |>
+  st_drop_geometry() |>
+  summarise(
+    input_sites = nrow(commercial_gyms),
+    output_rows = n(),
+    unmatched = sum(is.na(GEOID)),
+    repeated_ids = n() - n_distinct(type, id)
+  )
+
+stopifnot(
+  nrow(commercial_gym_tract) == nrow(commercial_gyms),
+  !anyNA(commercial_gym_tract$GEOID),
+  n_distinct(commercial_gym_tract$type, commercial_gym_tract$id) == nrow(commercial_gyms)
+)
+
+# Count commercial gyms within each tract
+
+gym_counts <- commercial_gym_tract |>
+  st_drop_geometry() |>
+  count(GEOID, name = "n_commercial_gym")
+
+sum(gym_counts$n_commercial_gym)
+
+```
+
+## Measure commercial access and combine both inventories
+
+For each tract, the distance saved is the distance to the nearest commercial gym minus the distance to the nearest facility of either type. A value of zero means the public inventory did not provide a closer option.
+
+```{r combine-access}
+# Use the same population centers and meter-based CRS as before
+
+gym_m <- st_transform(commercial_gym_tract, st_crs(pop_points_m))
+nearest_gym <- st_nearest_feature(pop_points_m, gym_m)
+
+distance_to_gym_m <- st_distance(
+  pop_points_m,
+  gym_m[nearest_gym, ],
+  by_element = TRUE
+)
+
+commercial_distance <- pop_points_m |>
+  st_drop_geometry() |>
+  transmute(
+    GEOID, diabetes_prev, adult_population,
+    nearest_commercial_km = as.numeric(distance_to_gym_m) / 1000
+  )
+
+tract_analysis <- commercial_distance |>
+  left_join(gym_counts, by = "GEOID") |>
+  left_join(tract_public_rec_distance, by = "GEOID") |>
+  mutate(
+    n_commercial_gym = replace_na(n_commercial_gym, 0L),
+    gyms_per_10k_adults = 10000 * n_commercial_gym / adult_population,
+    nearest_any_km = pmin(nearest_commercial_km, nearest_public_km),
+    distance_saved_km = nearest_commercial_km - nearest_any_km
+  )
+
+# Check the table and count tracts with shorter distances
+
+tract_analysis |>
+  summarise(
+    rows = n(),
+    unique_tracts = n_distinct(GEOID),
+    missing_distance = sum(is.na(distance_saved_km)),
+    tracts_improved = sum(distance_saved_km > 0, na.rm = TRUE)
+  )
+
+stopifnot(
+  nrow(tract_analysis) == nrow(pop_points_m),
+  !anyDuplicated(tract_analysis$GEOID),
+  all(is.finite(tract_analysis$distance_saved_km)),
+  all(tract_analysis$distance_saved_km >= 0)
+)
+
+saveRDS(
+  tract_analysis,
+  here::here("data_import", "diabetes", "tract_fitness_access.rds")
+)
+
+access_summary <- tract_analysis |>
+  summarise(
+    median_commercial_km = median(nearest_commercial_km),
+    median_combined_km = median(nearest_any_km),
+    median_saved_if_improved_km =
+      median(distance_saved_km[distance_saved_km > 0])
+  )
+
+access_summary
+
+```
+
+## Compare commercial access and public alternatives
+
+Rank tracts by estimated adult diabetes prevalence. The four groups have similar numbers of tracts, and equal values can fall in different groups at a cutoff. The quartiles describe the NYC sample.
+
+```{r access-by-quartile}
+tract_analysis |>
+  mutate(quartile = ntile(diabetes_prev, 4)) |>
+  group_by(quartile) |>
+  summarise(
+    tracts = n(),
+    pct_with_commercial_gym = 100 * mean(n_commercial_gym > 0),
+    median_commercial_km = median(nearest_commercial_km),
+    pct_improved = 100 * mean(distance_saved_km > 0)
+  )
+
+tract_analysis |>
+  group_by(has_gym = n_commercial_gym > 0) |>
+  summarise(
+    tracts = n(),
+    closer = sum(distance_saved_km > 0),
+    pct_closer = round(100 * mean(distance_saved_km > 0), 1)
+  )
+
+```
+
+```{r quartile-plot}
+# Summarize both access measures by diabetes prevalence quartile
+
+access_plot_data <- tract_analysis |>
+  mutate(quartile = ntile(diabetes_prev, 4)) |>
+  group_by(quartile) |>
+  summarise(
+    `Have a commercial gym in the tract` =
+      100 * mean(n_commercial_gym > 0),
+    `Closer option after adding public centers` =
+      100 * mean(distance_saved_km > 0),
+    .groups = "drop"
+  ) |>
+  pivot_longer(-quartile, names_to = "measure", values_to = "percent") |>
+  mutate(measure = factor(measure, levels = unique(measure)))
+
+# Plot the two measures on the same percentage scale
+
+access_plot <- ggplot(access_plot_data, aes(factor(quartile), percent, fill = measure)) +
+  geom_col(width = 0.7, show.legend = FALSE) +
+  geom_text(aes(label = sprintf("%.1f%%", percent)), vjust = -0.4, size = 3.5) +
+  facet_wrap(vars(measure)) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.16))) +
+  scale_fill_manual(values = c("#376587", "#B6532D")) +
+  labs(
+    x = "Estimated diabetes prevalence quartile (1 = lowest, 4 = highest)",
+    y = "Percentage of census tracts"
+  ) +
+  theme_minimal(base_size = 11)
+
+access_plot
+
+ggsave(here::here("diabetes", "fitness_access_by_diabetes_quartile.png"),
+       access_plot, width = 9, height = 4, dpi = 300)
+
+```
+
+## Explore the association with commercial gym density
+
+The slope measures the difference in estimated prevalence in percentage points per additional gym per 10,000 adults. This unadjusted comparison describes an association across tracts. We also refit the model after removing the observation with the largest Cook's distance.
+
+```{r gym-density-model}
+# Fit the unadjusted model using all tracts
+
+gym_fit <- lm(diabetes_prev ~ gyms_per_10k_adults, data = tract_analysis)
+broom::tidy(gym_fit, conf.int = TRUE)
+
+# Check how the most influential tract affects the estimated slope
+
+most_influential <- which.max(cooks.distance(gym_fit))
+gym_fit_check <- lm(
+  diabetes_prev ~ gyms_per_10k_adults,
+  data = tract_analysis[-most_influential, ]
+)
+coef(gym_fit_check)["gyms_per_10k_adults"]
+
+```
+
+## Map remaining access gaps
+
+Identify tracts in the highest quarter of both diabetes prevalence and distance to the nearest facility after including public centers. An improved tract may still meet both criteria. Use the shared map functions and the same Census borough assignments as the website.
+
+```{r remaining-access-gaps}
+source(here::here("diabetes", "diabetes_gap_map.R"))
+
+gap_geo <- prepare_gap_data() |>
+  left_join(
+    st_drop_geometry(diabetes_geo) |> select(GEOID, borough),
+    by = "GEOID"
+  ) |>
+  mutate(boroname = coalesce(borough, boroname))
+
+gap_geo |>
+  st_drop_geometry() |>
+  filter(!is.na(remaining_gap)) |>
+  count(remaining_gap, improved)
+
+gap_map <- build_gap_map(gap_geo)
+
+gap_map
+
+```
