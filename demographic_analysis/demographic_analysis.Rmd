@@ -4,14 +4,32 @@ output: html_document
 date: "2026-12-09"
 ---
 ```{r}
+library(ggplot2)
+library(patchwork)
+library(tidyverse)
 library(sf)
 library(tigris)
-library(tidyverse)
-
-options(tigris_use_cache = TRUE)
 ```
-# Exploratory Analysis
 
+```{r}
+# Read NTA-level demographic data
+nyc_final_analysis <- readRDS("nyc_final_analysis.rds")
+
+# Read Census tract-level demographic data
+nyc_acs_analysis <- readRDS("nyc_acs_analysis.rds")
+
+# Read gym data
+gym_clean <- readRDS(
+  here::here("descriptive_gym_analysis", "gym_clean.rds")
+)
+
+# Read Census Tracts
+tract_geo <- readRDS(
+  here::here("descriptive_gym_analysis", "tract_geo.rds")
+)
+```
+
+# Exploratory Analysis
 ## Part 1. Exploratory Analysis（NTA-level）
 ```{r}
 analysis_variables <- nyc_final_analysis |>
@@ -47,7 +65,8 @@ socioeconomic_vars <- c(
   "uninsured_rate"
 )
 
-# Create individual scatterplots
+plot_list <- list()
+
 for (var in socioeconomic_vars) {
 
   p <- ggplot(
@@ -60,33 +79,64 @@ for (var in socioeconomic_vars) {
     geom_point(
       color = "#3977A8",
       alpha = 0.5,
-      size = 1.5
+      size = 0.7
     ) +
-    theme_minimal(base_size = 13) +
+    theme_minimal(base_size = 10) +
     labs(
       title = paste("Gym Density vs.", var),
-      subtitle = "Across NYC Neighborhood Tabulation Areas",
       x = var,
-      y = "Log(1 + Gym Density per 1,000 Residents)"
+      y = "Log(1 + Gym Density)"
     ) +
     theme(
       plot.title = element_text(
         face = "bold",
-        size = 15
-      ),
-      plot.subtitle = element_text(
-        color = "grey45"
+        size = 12
       ),
       panel.grid.minor = element_blank()
     )
 
-  print(p)
+  plot_list[[var]] <- p
+}
+
+# Combine four plots into a 2 x 2 grid
+combined_plot <- (
+  plot_list[["bachelors_rate"]] +
+  plot_list[["high_school_rate"]] +
+  plot_list[["poverty_rate"]] +
+  plot_list[["uninsured_rate"]]
+) +
+  plot_layout(ncol = 2)
+
+combined_plot
+```
+```{r}
+# Save combined plot
+ggsave(
+  filename = "gym_density_scatterplots.png",
+  plot = combined_plot,
+  width = 12,
+  height = 9,
+  dpi = 300,
+  bg = "white"
+)
+
+# Save individual plot
+for (var in socioeconomic_vars) {
+
+  ggsave(
+    filename = paste0( var, ".png"),
+    plot = plot_list[[var]],
+    width = 7,
+    height = 5,
+    dpi = 300,
+    bg = "white"
+  )
 }
 ```
 
+Spearman Correlation
 ```{r}
 socio_vars <- c(
-  "median_household_income",
   "poverty_rate",
   "high_school_rate",
   "bachelors_rate",
@@ -115,7 +165,11 @@ correlation_results <- map_dfr(socio_vars, function(v) {
 }) |>
   mutate(
     adjusted_p = p.adjust(p_value, method = "BH"),
-    significance = if_else(adjusted_p < 0.05, "Significant", "Not significant")
+    significance = if_else(
+      adjusted_p < 0.05,
+      "Significant",
+      "Not significant"
+    )
   ) |>
   arrange(adjusted_p)
 
@@ -152,7 +206,6 @@ corr_data <- nyc_final_analysis |>
   select(
     gym_density,
     bachelors_rate,
-    median_household_income,
     high_school_rate,
     poverty_rate,
     uninsured_rate
@@ -196,8 +249,136 @@ ggplot(corr_long, aes(x = var1, y = var2, fill = rho)) +
   )
 ```
 
+Mulitiple Linear Regression
 ```{r}
+gym_model <- lm(
+  log_gym_density ~ poverty_rate +
+    high_school_rate +
+    bachelors_rate +
+    uninsured_rate,
+  data = nyc_final_analysis
+)
 
+summary(gym_model)
+```
+```{r}
+# Calculate VIF manually
+predictors <- nyc_final_analysis |>
+  select(
+    poverty_rate,
+    high_school_rate,
+    bachelors_rate,
+    uninsured_rate
+  )
 
+vif_values <- map_dbl(names(predictors), function(var) {
 
+  other_vars <- setdiff(names(predictors), var)
+
+  auxiliary_model <- lm(
+    as.formula(
+      paste(var, "~", paste(other_vars, collapse = " + "))
+    ),
+    data = predictors
+  )
+
+  1 / (1 - summary(auxiliary_model)$r.squared)
+})
+
+tibble(
+  variable = names(predictors),
+  VIF = vif_values
+)
+```
+## Part 2: Census Tract-level Supplementary Income Analysis
+
+```{r}
+# Combine gym and demographic data
+
+# Convert gym coordinates into an sf object
+gym_points <- st_as_sf(
+  gym_clean,
+  coords = c("lon", "lat"),
+  crs = 4326,
+  remove = FALSE
+) |>
+  st_transform(st_crs(tract_geo))
+
+# Match gyms to Census Tracts
+gym_with_tract <- st_join(
+  gym_points,
+  tract_geo,
+  join = st_within,
+  left = TRUE
+)
+
+# Count gyms by Census Tract
+gym_by_tract <- gym_with_tract |>
+  st_drop_geometry() |>
+  filter(!is.na(GEOID)) |>
+  count(GEOID, name = "gym_count")
+
+tract_analysis <- nyc_acs_analysis |>
+  filter(total_population > 0) |>
+  left_join(gym_by_tract, by = "GEOID") |>
+  mutate(
+    gym_count = replace_na(gym_count, 0L),
+    gym_density = gym_count / total_population * 1000,
+    log_gym_density = log1p(gym_density)
+  )
+```
+
+Scatterplot
+```{r}
+income_plot <- ggplot(
+  tract_analysis,
+  aes(
+    x = median_household_income,
+    y = log_gym_density
+  )
+) +
+  geom_point(color = "#3977A8", alpha = 0.5) +
+  theme_minimal() +
+  labs(
+    title = "Gym Density vs. Median Household Income",
+    x = "Median Household Income ($)",
+    y = "Log(1 + Gym Density)"
+  )
+
+income_plot
+```
+
+```{r}
+ggsave(
+  filename = "income_gym_density_scatterplot.png",
+  plot = income_plot,
+  width = 8,
+  height = 6,
+  dpi = 300,
+  bg = "white"
+)
+```
+
+Spearson Correlation
+```{r}
+income_data <- tract_analysis |>
+  filter(!is.na(median_household_income))
+
+income_cor <- cor.test(
+  income_data$median_household_income,
+  income_data$log_gym_density,
+  method = "spearman",
+  exact = FALSE
+)
+
+income_cor
+```
+```{r}
+income_model <- lm(
+  log_gym_density ~ median_household_income,
+  data = income_data
+)
+
+summary(income_model)
+```
 

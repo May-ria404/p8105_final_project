@@ -1,0 +1,114 @@
+---
+title: "demographic_analysis_web"
+output: html_document
+date: "2026-12-11"
+---
+
+```{r}
+library(sf)
+library(tigris)
+library(tidyverse)
+
+options(tigris_use_cache = TRUE)
+```
+
+Part 1: Process the gym data and demographic data
+```{r}
+# Read cleaned gym data
+gym_clean <- readRDS(
+  here::here("descriptive_gym_analysis", "gym_clean.rds")
+)
+
+# Read ACS data
+nyc_acs_analysis <- readRDS("nyc_acs_analysis.rds")
+
+# Create gym spatial points
+gym_points <- st_as_sf(
+  gym_clean,
+  coords = c("lon", "lat"),
+  crs = 4326,
+  remove = FALSE
+)
+
+# Download Census Tract boundaries
+nyc_tracts <- tracts(
+  state = "NY",
+  county = c("005", "047", "061", "081", "085"),
+  year = 2020,
+  cb = TRUE
+)
+
+# Transform gym points to Census Tract CRS
+gym_points <- st_transform(
+  gym_points,
+  crs = st_crs(nyc_tracts)
+)
+```
+
+```{r}
+gym_with_tract <- st_join(
+  gym_points,
+  nyc_tracts |> select(GEOID),
+  join = st_within,
+  left = TRUE
+)
+```
+
+
+
+Scatterplot
+```{r}
+# Five socioeconomic variables
+socioeconomic_vars <- c(
+  "bachelors_rate",
+  "median_household_income",
+  "high_school_rate",
+  "poverty_rate",
+  "uninsured_rate"
+)
+
+# Create five individual scatterplots
+for (var in socioeconomic_vars) {
+
+  p <- ggplot(
+  nyc_final_analysis,
+  aes(
+    x = high_school_rate,
+    y = gym_density
+  )
+) +
+  geom_point(
+    color = "#3977A8",
+    alpha = 0.25,
+    size = 1.1
+  ) +
+  scale_y_continuous(
+    trans = "log1p"
+  ) +
+  theme_minimal(base_size = 13) +
+  labs(
+    title = "Gym Density vs. High School Attainment",
+    subtitle = "Distribution across NYC Census Tracts",
+    x = "High School Attainment Rate (%)",
+    y = "Gym Density per 1,000 Residents (log1p scale)"
+  ) +
+  theme(
+    plot.title = element_text(
+      face = "bold",
+      size = 15
+    ),
+    plot.subtitle = element_text(
+      color = "grey45"
+    ),
+    panel.grid.minor = element_blank()
+  )
+
+  print(p)
+}
+```
+The scatterplot shows no clear linear relationship between bachelor's degree attainment and gym density across NYC Neighborhood Tabulation Areas. Most neighborhoods have relatively low gym density, regardless of their bachelor's degree attainment rates. A few observations exhibit substantially higher gym density than the majority, suggesting potential outliers that may influence the observed association. Further correlation analysis is needed to assess the strength and direction of the relationship.
+
+Variance inflation factors (VIFs) ranged from 1.31 to 3.60, indicating no substantial multicollinearity among the four socioeconomic predictors. Therefore, all four predictors were retained in the multiple linear regression model.
+
+A simple linear regression analysis showed a statistically significant positive association between median household income and log-transformed gym density (β = 1.372 × 10⁻⁶, p < 0.001). For every $10,000 increase in median household income, the predicted log-transformed gym density increased by approximately 0.0137 units. The model explained approximately 9.44% of the variation in log-transformed gym density (R² = 0.0944). These findings suggest that higher-income Census Tracts tended to have greater gym availability per 1,000 residents, although income alone explained only a modest proportion of the variation.
+
