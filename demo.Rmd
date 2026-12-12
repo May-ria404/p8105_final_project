@@ -44,72 +44,7 @@ tract_analysis <- readRDS(
 
 How does gym density vary with different neighborhood characteristics?
 
-```{r nta-scatterplots, class.source="fold-hide", fig.width=10, fig.height=8}
-nyc_final_analysis <- readRDS(
-  here::here("demographic_analysis", "nyc_final_analysis.rds"))
-
-nta_plot_data <- nyc_final_analysis |>
-  select(
-    log_gym_density,
-    poverty_rate,
-    high_school_rate,
-    bachelors_rate,
-    uninsured_rate
-  ) |>
-  pivot_longer(
-    cols = -log_gym_density,
-    names_to = "variable",
-    values_to = "value"
-  ) |>
-  mutate(
-    variable = recode(
-      variable,
-      poverty_rate = "Poverty Rate",
-      high_school_rate = "High School Attainment Rate",
-      bachelors_rate = "Bachelor's Attainment Rate",
-      uninsured_rate = "Uninsured Rate"
-    )
-  )
-
-ggplot(
-  nta_plot_data,
-  aes(x = value, y = log_gym_density)
-) +
-  geom_point(
-    color = "#3977A8",
-    alpha = 0.6,
-    size = 1.5
-  ) +
-  facet_wrap(
-    ~ variable,
-    ncol = 2,
-    scales = "free_x"
-  ) +
-  theme_minimal(base_size = 11) +
-  labs(
-    title = "Gym Density and Socioeconomic Characteristics",
-    x = "Socioeconomic Indicator (%)",
-    y = "Log(1 + Gym Density)"
-  ) +
-  theme(
-    plot.title = element_text(face = "bold", size = 20),
-    axis.title = element_text(size = 15),
-    axis.text = element_text(size = 13),
-    strip.text = element_text(face = "bold", size = 15),
-    panel.border = element_rect(
-    color = "grey70",
-    fill = NA,
-    linewidth = 0.8
-  ),
-  panel.spacing = unit(1.2, "lines"),
-  panel.grid.minor = element_blank()
-  )
-```
 ```{r nta-scatterplots, class.source="fold-hide", fig.width=12, fig.height=10}
-nyc_final_analysis <- readRDS(
-  here::here("demographic_analysis", "nyc_final_analysis.rds")
-)
-
 nta_plot_data <- nyc_final_analysis |>
   select(
     gym_density,
@@ -181,10 +116,12 @@ ggplot(
     panel.grid.minor = element_blank()
   )
 ```
-The scatterplot shows no clear linear relationship between bachelor's degree attainment and gym density across NYC Neighborhood Tabulation Areas. Most neighborhoods have relatively low gym density, regardless of their bachelor's degree attainment rates. A few observations exhibit substantially higher gym density than the majority, suggesting potential outliers that may influence the observed association. Further correlation analysis is needed to assess the strength and direction of the relationship.
-
+The scatterplots show that raw gym density is highly concentrated near zero across NYC Neighborhood Tabulation Areas, making it difficult to identify clear patterns in its relationship with socioeconomic characteristics. After applying a log transformation, the data show more visible trends, with a slight linear pattern emerging across the indicators. This suggests that the transformation helps reveal underlying variation in gym density that is less apparent in the raw data. However, the observed trends appear relatively weak, and further correlation analysis is needed to assess the strength and direction of these relationships.
 
 ### 3.3 Spearman Correlation
+
+To further investigate these patterns, we conducted Spearman's rank correlation analysis to assess the strength and direction of the monotonic associations between log-transformed gym density and four socioeconomic indicators: poverty rate, high school attainment rate, bachelor's attainment rate, and uninsured rate. This non-parametric method does not require the assumption of a linear relationship.
+
 ```{r nta-correlation, class.source="fold-hide"}
 nta_correlations <- tibble(
   variable = c(
@@ -218,10 +155,13 @@ nta_correlations <- tibble(
 knitr::kable(
   nta_correlations,
   digits = 4,
-  caption = "Spearman Correlations with Log-transformed Gym Density"
+  align = c("l", "c", "c"),
+  table.attr = 'style="width:100%;"'
 )
 ```
+The Spearman correlation analysis reveals different patterns of association between gym density and neighborhood socioeconomic characteristics across NYC NTAs. Bachelor's degree attainment rate shows the strongest positive association with log-transformed gym density `r round(nta_correlations |> filter(variable == "Bachelor's Attainment Rate") |> pull(rho), 4)`, followed by high school attainment rate `r round(nta_correlations |> filter(variable == "High School Attainment Rate") |> pull(rho), 4)`. In contrast, poverty rate `r round(nta_correlations |> filter(variable == "Poverty Rate") |> pull(rho), 4)` and uninsured rate `r round(nta_correlations |> filter(variable == "Uninsured Rate") |> pull(rho), 4)` show negative associations.
 
+All four associations are statistically significant (all p < 0.001). Overall, neighborhoods with higher educational attainment tend to have higher gym density, while neighborhoods with higher poverty and uninsured rates tend to have lower gym density. However, these correlations do not establish causal relationships.
 
 ### 3.4 Correlation Heatmap
 ```{r nta-heatmap, class.source="fold-hide", fig.width=7, fig.height=4}
