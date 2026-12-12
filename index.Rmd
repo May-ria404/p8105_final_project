@@ -169,7 +169,7 @@ This project looks *beyond the gym* to ask a bigger question: How well do fitnes
 
 <a href="diabetes.html" class="story-card">
 <div class="story-name">03. Diabetes & Gym Access</div>
-<div class="story-question">How access to gyms and recreation centers compares across communities with different diabetes rates?</div>
+<div class="story-question">Are gyms farther away in neighborhoods with higher diabetes rates, and do public recreation centers narrow the gap?</div>
 </a>
 
 </div>
@@ -206,7 +206,7 @@ Xieyu Liu
 
 
 <br>
-Luyao Mao  
+Luyao Mao: Led the [Diabetes & Gym Access](diabetes.html) analysis across 2,231 NYC census tracts and built an interactive map showing where access gaps remain.
 
 
 <br>
