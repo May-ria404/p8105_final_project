@@ -7,6 +7,7 @@ date: "2026-12-01"
 ```{r}
 library(tidycensus)
 library(tidyverse)
+library(sf)
 ```
 
 ```{r}
@@ -103,6 +104,7 @@ insurance_variables = c(
   uninsured_male_6 = "B27001_020",
   uninsured_male_7 = "B27001_023",
   uninsured_male_8 = "B27001_026",
+  uninsured_male_9 = "B27001_029",
 
   uninsured_female_1 = "B27001_033",
   uninsured_female_2 = "B27001_036",
@@ -111,7 +113,8 @@ insurance_variables = c(
   uninsured_female_5 = "B27001_045",
   uninsured_female_6 = "B27001_048",
   uninsured_female_7 = "B27001_051",
-  uninsured_female_8 = "B27001_057"
+  uninsured_female_8 = "B27001_057",
+  uninsured_female_9 = "B27001_057"
 )
 
 insurance_raw = get_acs(
@@ -246,13 +249,6 @@ insurance_variables = c(
 )
 ```
 
-```{r}
-glimpse(nyc_acs_clean)
-
-summary(nyc_acs_clean)
-
-colSums(is.na(nyc_acs_clean))
-```
 Combine the data with population data
 ```{r}
 population_by_age_and_sex <- readRDS(
@@ -295,5 +291,45 @@ nyc_acs_analysis <- nyc_acs_clean |>
 ```
 
 ```{r}
-saveRDS(nyc_acs_analysis, "nyc_acs_analysis.rds")
+# Add Neighborhood information to Census Tract data
+tract_geo <- readRDS(
+  here::here("descriptive_gym_analysis",
+             "tract_geo.rds"))
+  
+nyc_neighborhood_data <- nyc_acs_analysis |>
+  left_join(
+    tract_geo |>
+      st_drop_geometry() |>
+      select(GEOID, nta2020, ntaname, boroname, nta_status),
+    by = "GEOID"
+  )
 ```
+
+```{r}
+# Aggregate Census Tracts into Neighborhoods
+nyc_neighborhood_data <- nyc_neighborhood_data |>
+ filter(!is.na(nta2020), nta_status == "Matched") |>
+  group_by(nta2020, ntaname, boroname) |>
+  summarise(
+    total_population = sum(total_population, na.rm = TRUE),
+    estimate_below_poverty = sum(estimate_below_poverty, na.rm = TRUE),
+    uninsured_population = sum(uninsured_population, na.rm = TRUE),
+    estimate_population_25plus = sum(estimate_population_25plus, na.rm = TRUE),
+    high_school_or_higher = sum(high_school_or_higher, na.rm = TRUE),
+    bachelors_or_higher = sum(bachelors_or_higher, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  mutate(
+    poverty_rate = estimate_below_poverty / total_population * 100,
+    uninsured_rate = uninsured_population / total_population * 100,
+    high_school_rate = high_school_or_higher / estimate_population_25plus * 100,
+    bachelors_rate = bachelors_or_higher / estimate_population_25plus * 100
+  )
+```
+
+```{r}
+saveRDS(nyc_acs_analysis, "nyc_acs_analysis.rds")
+saveRDS(nyc_neighborhood_data, "nyc_neighborhood_data.rds")
+```
+
+
