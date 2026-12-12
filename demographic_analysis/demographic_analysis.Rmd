@@ -250,6 +250,7 @@ correlation_results <- map_dfr(socio_vars, function(v) {
   arrange(adjusted_p)
 
 print(correlation_results)
+saveRDS(correlation_results, "correlation_results.rds")
 ```
 
 ```{r}

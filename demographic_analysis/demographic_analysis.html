@@ -607,6 +607,7 @@ print(correlation_results)</code></pre>
 ## 2 high_school_rate   214  0.401 1.16e- 9   2.32e- 9 Significant 
 ## 3 poverty_rate       214 -0.263 9.88e- 5   1.32e- 4 Significant 
 ## 4 uninsured_rate     214 -0.248 2.53e- 4   2.53e- 4 Significant</code></pre>
+<pre class="r"><code>saveRDS(correlation_results, &quot;correlation_results.rds&quot;)</code></pre>
 <pre class="r"><code>ggplot(
   correlation_results,
   aes(
