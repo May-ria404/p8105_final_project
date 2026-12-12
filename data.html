@@ -339,6 +339,9 @@ div.tocify {
       <a href="gym.html">Getting Fit in NYC: What's Out There?</a>
     </li>
     <li>
+      <a href="demo.html">What Shapes Gym Density?</a>
+    </li>
+    <li>
       <a href="cumc_guide.html">CUMC Student Gym Guide</a>
     </li>
     <li>
@@ -694,6 +697,152 @@ percentages.</li>
 </ul>
 <p><br><br />
 <br></p>
+</div>
+</div>
+<div id="diabetes-gym-access" class="section level2">
+<h2>Diabetes &amp; Gym Access</h2>
+<div id="data-source-and-description-1" class="section level3">
+<h3>Data Source and Description</h3>
+<p>The diabetes and fitness accessibility analysis draws on four primary
+data sources.</p>
+<ol style="list-style-type: decimal">
+<li><p><a href="https://data.cdc.gov/d/yjkw-uj5s">CDC PLACES: Census
+Tract Data, 2025 Release</a>. This dataset provides tract-level
+estimates of diagnosed diabetes prevalence among adults aged 18 and
+older, corresponding 95% confidence intervals, and adult population
+counts.</p></li>
+<li><p><a
+href="https://www.census.gov/geographies/reference-files/2020/geo/2020-centers-population.html">2020
+Census Centers of Population</a>. Population-weighted geographic centers
+represent the spatial distribution of residents within each census tract
+and serve as the starting points for distance calculations.</p></li>
+<li><p><a href="https://www.openstreetmap.org/">OpenStreetMap</a>. The
+project’s cleaned fitness facility inventory provides geographic
+coordinates and facility classifications for identifying commercial
+gyms.</p></li>
+<li><p><a
+href="https://github.com/anna-yl6377/p8105_final_project/blob/main/data_import/fall_prevention/processed/rec_centers_sites.csv">NYC
+Parks Recreation Centers</a>. The shared recreation center inventory
+contains 37 public recreation centers across NYC.</p></li>
+</ol>
+<p>The 2024 census tract boundaries prepared in the geographic analysis
+section were also used for spatial matching and visualization.</p>
+<hr>
+</div>
+<div id="data-cleaning-and-processing-2" class="section level3">
+<h3>Data Cleaning and Processing</h3>
+<p><em>Please refer to <strong><a
+href="https://github.com/anna-yl6377/p8105_final_project/blob/main/diabetes/diabetes_prevalence_01.Rmd">Diabetes
+Prevalence Data Preparation</a></strong> and <strong><a
+href="https://github.com/anna-yl6377/p8105_final_project/blob/main/diabetes/fitness_access_02.Rmd">Fitness
+Accessibility Analysis</a></strong> for the complete data cleaning and
+spatial analysis code.</em></p>
+<p><strong>1. Diabetes prevalence data</strong></p>
+<ul>
+<li><p>The national CDC PLACES dataset was restricted to the five NYC
+boroughs using county FIPS codes. Adult population counts, crude
+diabetes prevalence estimates, and corresponding 95% confidence
+intervals were retained.</p></li>
+<li><p>Geographic identifiers were stored as character strings to
+preserve their 11-digit format. Population counts and prevalence
+estimates were converted to numeric values, followed by checks for
+missing values, duplicate identifiers, and invalid estimates.</p></li>
+<li><p>Census tract boundaries and diabetes estimates were matched using
+<code>GEOID</code>. Of the 2,327 NYC census tracts, 2,231 had matched
+diabetes estimates. The remaining 96 tracts were retained for mapping
+but excluded from the accessibility analysis.</p></li>
+</ul>
+<pre class="r"><code># Match cleaned diabetes estimates to census tract boundaries
+
+diabetes_clean &lt;- readRDS(
+  &quot;data_import/diabetes/diabetes_nyc_clean.rds&quot;
+)
+
+diabetes_shapes &lt;- readRDS(
+  &quot;descriptive_gym_analysis/tract_geo.rds&quot;
+)
+
+diabetes_map_data &lt;- diabetes_shapes |&gt;
+  dplyr::left_join(diabetes_clean, by = c(&quot;GEOID&quot; = &quot;geoid&quot;))
+
+# Verify unique identifiers and complete matching of CDC estimates
+
+stopifnot(
+  !anyDuplicated(diabetes_map_data$GEOID),
+  sum(!is.na(diabetes_map_data$diabetes_prev)) == nrow(diabetes_clean)
+)</code></pre>
+<p><strong>2. Fitness facility classification</strong></p>
+<ul>
+<li><p>Commercial gyms were identified using the OpenStreetMap
+<code>fitness_centre</code> tag. YMCA and Jewish Community Center (JCC)
+records were excluded using facility names and OpenStreetMap
+identifiers.</p></li>
+<li><p>The resulting inventory included 670 commercial gym records and
+37 public recreation centers.</p></li>
+<li><p>Facility coordinates were converted into spatial points and
+matched to census tract boundaries using <code>st_join()</code> and
+<code>st_within()</code> from the <code>sf</code> package. Each facility
+was checked for missing or duplicate tract assignments.</p></li>
+</ul>
+<p><strong>3. Spatial accessibility measures</strong></p>
+<ul>
+<li><p>The 2020 Census population-weighted mean center of each tract
+served as the origin for distance calculations. These centers reflect
+the residential distribution of the general population within each
+tract.</p></li>
+<li><p>All spatial layers used for distance calculations were
+transformed to UTM Zone 18N (EPSG 32618) to calculate straight-line
+distances in meters, subsequently converted to kilometers.</p></li>
+<li><p>Commercial gym availability was measured using the number of gyms
+within each tract and the number of gyms per 10,000 adult
+residents.</p></li>
+<li><p>Geographic accessibility was measured under two scenarios:
+commercial gyms alone and commercial gyms combined with public
+recreation centers. Both scenarios allowed access to facilities across
+tract boundaries.</p></li>
+<li><p>Distance reduction was calculated by subtracting the distance to
+the nearest facility of either type from the distance to the nearest
+commercial gym. A positive value indicates that a public recreation
+center provided a closer option.</p></li>
+</ul>
+<p><strong>4. Master Table</strong></p>
+<ul>
+<li><p>The final analytical dataset contains 2,231 rows, with one row
+per census tract. Variables include adult population, estimated diabetes
+prevalence, commercial gym counts and density, nearest facility
+distances, and distance reductions associated with public recreation
+centers.</p></li>
+<li><p>Tracts were divided into four approximately equal groups
+according to diabetes prevalence using <code>ntile()</code>. These
+quartiles support comparisons of fitness accessibility across different
+levels of diabetes burden.</p></li>
+<li><p>Remaining geographic access gaps were identified as tracts in the
+highest quartile of both diabetes prevalence and distance to the nearest
+facility after including public recreation centers.</p></li>
+</ul>
+<pre class="r"><code># Load the final tract-level analytical dataset
+
+diabetes_access &lt;- readRDS(
+  &quot;data_import/diabetes/tract_fitness_access.rds&quot;
+)
+
+# Validate tract identifiers and accessibility measures
+
+with(diabetes_access, {
+  stopifnot(
+    nrow(diabetes_access) == 2231,
+    !anyDuplicated(GEOID),
+    !anyNA(diabetes_access),
+    all(adult_population &gt; 0),
+    all(gyms_per_10k_adults ==
+          10000 * n_commercial_gym / adult_population),
+    all(nearest_any_km ==
+          pmin(nearest_commercial_km, nearest_public_km)),
+    all(distance_saved_km ==
+          nearest_commercial_km - nearest_any_km)
+  )
+})</code></pre>
+<p><br> <br></p>
 </div>
 </div>
 
