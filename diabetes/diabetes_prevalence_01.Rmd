@@ -1,0 +1,208 @@
+---
+title: "NYC diabetes prevalence by census tract"
+output: github_document
+---
+
+Run this notebook first from the project in RStudio. It reads the [CDC PLACES 2025 tract file](https://data.cdc.gov/d/yjkw-uj5s) and the team's tract boundaries. It regenerates the cleaned tables in `data_import/diabetes/` and the prevalence map in `diabetes/`. The second notebook uses `diabetes_nyc_geo.rds`.
+
+## Import CDC PLACES and select NYC tracts
+
+```{r import-places}
+library(tidyverse)
+library(sf)
+knitr::opts_chunk$set(message = FALSE)
+
+# Read identifiers as text to preserve leading zeros.
+
+places_raw <- read_csv(
+  here::here("data_import", "diabetes", "cdc_places_tract_2025_raw.csv"),
+  col_types = cols(.default = col_character())
+)
+
+nyc_counties <- c("36005", "36047", "36061", "36081", "36085")
+
+places_nyc <- places_raw |>
+  filter(CountyFIPS %in% nyc_counties)
+
+```
+
+## Clean adult population, prevalence and confidence intervals
+
+```{r clean-diabetes}
+diabetes_nyc <- places_nyc |>
+  select(
+    geoid = TractFIPS,
+    county_fips = CountyFIPS,
+    county = CountyName,
+    adult_population = TotalPop18plus,
+    diabetes_prev = DIABETES_CrudePrev,
+    diabetes_ci = DIABETES_Crude95CI
+  ) |>
+  mutate(
+    adult_population = parse_number(adult_population),
+    diabetes_prev = as.numeric(diabetes_prev)
+  ) |>
+  separate_wider_delim(
+    diabetes_ci,
+    delim = ",",
+    names = c("diabetes_low", "diabetes_high"),
+    cols_remove = FALSE
+  ) |>
+  mutate(
+    diabetes_low = parse_number(diabetes_low),
+    diabetes_high = parse_number(diabetes_high)
+  ) |>
+  mutate(
+    borough = case_when(
+      county_fips == "36005" ~ "Bronx",
+      county_fips == "36047" ~ "Brooklyn",
+      county_fips == "36061" ~ "Manhattan",
+      county_fips == "36081" ~ "Queens",
+      county_fips == "36085" ~ "Staten Island"
+    )
+  )
+
+diabetes_nyc |>
+  count(county, county_fips)
+
+```
+
+## Check identifiers and estimates
+
+```{r check-diabetes}
+diabetes_nyc |>
+  summarise(
+    min_population = min(adult_population),
+    max_population = max(adult_population),
+    min_prevalence = min(diabetes_prev),
+    max_prevalence = max(diabetes_prev),
+    invalid_values = sum(
+      adult_population <= 0 |
+        diabetes_prev < 0 |
+        diabetes_prev > 100
+    ),
+    invalid_geoid = sum(!str_detect(geoid, "^[0-9]{11}$"))
+  )
+
+diabetes_nyc |>
+  summarise(
+    missing_ci = sum(is.na(diabetes_low) | is.na(diabetes_high)),
+    invalid_ci = sum(
+      diabetes_low > diabetes_prev |
+        diabetes_prev > diabetes_high |
+        diabetes_low < 0 |
+        diabetes_high > 100,
+      na.rm = TRUE
+    ),
+    missing_borough = sum(is.na(borough))
+  )
+
+stopifnot(
+  !anyDuplicated(diabetes_nyc$geoid),
+  all(complete.cases(diabetes_nyc)),
+  all(str_detect(diabetes_nyc$geoid, "^[0-9]{11}$")),
+  all(diabetes_nyc$adult_population > 0),
+  with(diabetes_nyc, all(0 <= diabetes_low & diabetes_low <= diabetes_prev &
+                         diabetes_prev <= diabetes_high & diabetes_high <= 100))
+)
+
+```
+
+## Join estimates to NYC tract boundaries
+
+Keep all tract polygons so areas without a matched estimate appear in gray. Check that every CDC tract matches a boundary before saving either table.
+
+```{r join-boundaries}
+tract_geo <- readRDS(
+  here::here("descriptive_gym_analysis", "tract_geo.rds")
+)
+
+diabetes_geo <- tract_geo |>
+  left_join(
+    diabetes_nyc,
+    by = c("GEOID" = "geoid")
+  )
+
+diabetes_geo |>
+  st_drop_geometry() |>
+  summarise(
+    total_tracts = n(),
+    with_diabetes = sum(!is.na(diabetes_prev)),
+    without_diabetes = sum(is.na(diabetes_prev))
+  )
+
+unmatched_diabetes <- diabetes_nyc |>
+  anti_join(
+    st_drop_geometry(tract_geo),
+    by = c("geoid" = "GEOID")
+  )
+
+stopifnot(
+  !anyDuplicated(diabetes_geo$GEOID),
+  nrow(unmatched_diabetes) == 0,
+  sum(!is.na(diabetes_geo$diabetes_prev)) == nrow(diabetes_nyc)
+)
+
+saveRDS(
+  diabetes_nyc,
+  here::here("data_import", "diabetes", "diabetes_nyc_clean.rds")
+)
+
+saveRDS(
+  diabetes_geo,
+  here::here("data_import", "diabetes", "diabetes_nyc_geo.rds")
+)
+
+```
+
+## Map adult diabetes prevalence
+
+```{r plot-prevalence}
+diabetes_map_styled <- ggplot(diabetes_geo) +
+  geom_sf(
+    aes(fill = diabetes_prev),
+    color = "white",
+    linewidth = 0.02
+  ) +
+  scale_fill_distiller(
+    palette = "Oranges",
+    direction = 1,
+    na.value = "grey85",
+    name = "Prevalence (%)"
+  ) +
+  labs(
+    title = "Diabetes prevalence among NYC adults",
+    subtitle = "Estimated percentage of adults aged 18+; census tracts",
+    caption = "Source: CDC PLACES, 2025 release.\nGrey areas: no matched CDC estimate."
+  ) +
+  theme_void(base_size = 11) +
+  theme(
+    plot.title = element_text(face = "bold", size = 15),
+    plot.subtitle = element_text(color = "grey40", size = 10),
+    plot.caption = element_text(
+      hjust = 0, color = "grey45", size = 8
+    ),
+    legend.position = "left",
+    legend.justification = "top"
+  )
+
+diabetes_map_styled
+
+ggsave(
+  here::here("diabetes", "diabetes_prevalence_map.png"),
+  plot = diabetes_map_styled,
+  width = 9,
+  height = 7,
+  dpi = 300,
+  bg = "white"
+)
+
+ggsave(
+  here::here("diabetes", "diabetes_prevalence_map.pdf"),
+  plot = diabetes_map_styled,
+  width = 9,
+  height = 7,
+  bg = "white"
+)
+
+```
