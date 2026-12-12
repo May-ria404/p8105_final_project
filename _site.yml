@@ -10,6 +10,8 @@ navbar:
       menu:
         - text: "Getting Fit in NYC: What's Out There?"
           href: gym.html
+        - text: "What Shapes Gym Density?"
+          href: demo.html
         - text: "CUMC Student Gym Guide"
           href: cumc_guide.html
         - text: "Staying Steady at 65+"
