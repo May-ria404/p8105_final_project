@@ -3,7 +3,7 @@ title: "Commercial gyms, public recreation centers and diabetes in NYC"
 output: github_document
 ---
 
-Run `01_diabetes_prevalence.Rmd` first. This notebook uses the team's facility inventories and tract polygons. It downloads 2020 population centers from the Census Bureau, so a full run requires internet access. It regenerates four RDS files in `data_import/diabetes/` and two figures in `diabetes/`.
+Run `diabetes_prevalence_01.Rmd` first. This notebook uses the team's facility inventories and tract polygons. It downloads 2020 population centers from the Census Bureau, so a full run requires internet access. It regenerates four RDS files in `data_import/diabetes/` and two figures in `diabetes/`.
 
 ```{r access-setup}
 library(tidyverse)
