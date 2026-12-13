@@ -164,12 +164,12 @@ This project looks *beyond the gym* to ask a bigger question: How well do fitnes
 
 <a href="falls.html" class="story-card">
 <div class="story-name">02. Staying Steady at 65+</div>
-<div class="story-question">Whether neighborhoods with more fall hospitalizations among older adults have fewer places to build strength and balance</div>
+<div class="story-question">Do neighborhoods with more fall hospitalizations among older adults have fewer places to build strength and balance?</div>
 </a>
 
 <a href="diabetes.html" class="story-card">
 <div class="story-name">03. Diabetes & Gym Access</div>
-<div class="story-question">How access to gyms and recreation centers compares across communities with different diabetes rates</div>
+<div class="story-question">Are gyms farther away in neighborhoods with higher diabetes rates, and do public recreation centers narrow the gap?</div>
 </a>
 
 </div>
@@ -196,12 +196,18 @@ Click on the highlighted links or story cards above to jump to the topics that i
 
 
 ## The Team
-[Hongtong Lin](https://github.com/hongtonglin)  
+[Hongtong Lin](https://github.com/hongtonglin): Investigated the story behind "[Staying Steady at 65+](falls.html)"; Set rules for Git workflow; Built the website framework and set the CSS skeleton.  
+<br>
+Shiyu Kang: Developed the [CUIMC Gym Finder](cumc_guide.html) Shiny app and collected data on gym fees, hours, facilities, and travel times.
 
-Shiyu Kang  
 
+<br>
 Xieyu Liu  
 
-Luyao Mao  
 
+<br>
+Luyao Mao: Led the [Diabetes & Gym Access](diabetes.html) analysis across 2,231 NYC census tracts and built an interactive map showing where access gaps remain.
+
+
+<br>
 Yixuan Li
