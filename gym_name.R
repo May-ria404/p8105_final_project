@@ -1,5 +1,0 @@
-install.packages("jsonlite")
-library(jsonlite)
-data <- fromJSON("data_import/nyc_fitness_facilities_name_search.json")
-data_table <- as.data.frame(data)
-View(data_table)
