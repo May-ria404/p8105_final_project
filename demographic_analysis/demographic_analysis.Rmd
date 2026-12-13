@@ -57,7 +57,82 @@ nyc_final_analysis |>
 
 Scatterplots
 ```{r}
-# Four NTA-level socioeconomic variables
+# retain raw density and log density in one plot
+nta_plot_data <- nyc_final_analysis |>
+  select(
+    gym_density,
+    log_gym_density,
+    poverty_rate,
+    high_school_rate,
+    bachelors_rate,
+    uninsured_rate
+  ) |>
+  pivot_longer(
+    cols = c(gym_density, log_gym_density),
+    names_to = "density_type",
+    values_to = "density"
+  ) |>
+  pivot_longer(
+    cols = c(
+      poverty_rate,
+      high_school_rate,
+      bachelors_rate,
+      uninsured_rate
+    ),
+    names_to = "variable",
+    values_to = "value"
+  ) |>
+  mutate(
+    density_type = recode(
+      density_type,
+      gym_density = "Raw Gym Density",
+      log_gym_density = "Log-transformed Gym Density"
+    ),
+    variable = recode(
+      variable,
+      poverty_rate = "Poverty Rate",
+      high_school_rate = "High School Attainment Rate",
+      bachelors_rate = "Bachelor's Attainment Rate",
+      uninsured_rate = "Uninsured Rate"
+    )
+  )
+
+ggplot(
+  nta_plot_data,
+  aes(x = value, y = density, color = variable)
+) +
+  geom_point(
+    alpha = 0.6,
+    size = 1.5
+  ) +
+  facet_grid(
+    density_type ~ variable,
+    scales = "free"
+  ) +
+  theme_minimal(base_size = 11) +
+  labs(
+    title = "Gym Density and Socioeconomic Characteristics",
+    x = "Socioeconomic Indicator (%)",
+    y = "Gym Density"
+  ) +
+  theme(
+    plot.title = element_text(face = "bold", size = 15),
+    axis.title = element_text(size = 13),
+    axis.text = element_text(size = 10),
+    strip.text = element_text(face = "bold", size = 7),
+    panel.border = element_rect(
+      color = "grey70",
+      fill = NA,
+      linewidth = 0.8
+    ),
+    panel.spacing = unit(1.2, "lines"),
+    panel.grid.minor = element_blank(),
+    legend.position = "none"
+  )
+```
+
+```{r}
+# only plot correlation with log gym density
 socioeconomic_vars <- c(
   "bachelors_rate",
   "high_school_rate",
@@ -109,6 +184,7 @@ combined_plot <- (
 
 combined_plot
 ```
+
 ```{r}
 # Save combined plot
 ggsave(
@@ -146,11 +222,11 @@ socio_vars <- c(
 correlation_results <- map_dfr(socio_vars, function(v) {
 
   temp <- nyc_final_analysis |>
-    select(gym_density, all_of(v)) |>
+    select(log_gym_density, all_of(v)) |>
     drop_na()
 
   test <- cor.test(
-    temp$gym_density,
+    temp$log_gym_density,
     temp[[v]],
     method = "spearman",
     exact = FALSE
@@ -174,6 +250,7 @@ correlation_results <- map_dfr(socio_vars, function(v) {
   arrange(adjusted_p)
 
 print(correlation_results)
+saveRDS(correlation_results, "correlation_results.rds")
 ```
 
 ```{r}
@@ -326,6 +403,8 @@ tract_analysis <- nyc_acs_analysis |>
     gym_density = gym_count / total_population * 1000,
     log_gym_density = log1p(gym_density)
   )
+
+saveRDS(tract_analysis, "tract_analysis.rds")
 ```
 
 Scatterplot
@@ -373,6 +452,8 @@ income_cor <- cor.test(
 
 income_cor
 ```
+
+Simple Linear Regression 
 ```{r}
 income_model <- lm(
   log_gym_density ~ median_household_income,

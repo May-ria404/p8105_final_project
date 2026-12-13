@@ -1,6 +1,6 @@
 ---
-title: "What Shapes Gym Density?"
-subtitle: "Exploring Demographic and Socioeconomic Correlates Across NYC Neighborhoods"
+title: "What Shapes Gym Density? Exploring Correlations!"
+subtitle: "Examining Demographic and Socioeconomic Correlates of Gym Density in NYC"
 output: 
   html_document:
     code_folding: hide
@@ -13,9 +13,7 @@ output:
 knitr::opts_chunk$set(
   echo = TRUE,
   message = FALSE,
-  warning = FALSE,
-  fig.align = "center",
-  out.width = "90%"
+  warning = FALSE
 )
 
 library(tidyverse)
@@ -25,34 +23,31 @@ library(knitr)
 library(sf)
 ```
 
-## 1 NTA-level Analysis
-### 1.1 Data Overview
-```{r nta-data, class.source="fold-hide"}
-# Read NTA-level analysis data
+Gym density varies across New York City neighborhoods, but what might explain these differences?
+
+Neighborhoods differ in their demographic and socioeconomic characteristics, including population composition, poverty, education, income, and health insurance coverage. To explore these potential correlates, we first examine a range of neighborhood characteristics at the NTA level, then take a closer look at income at the Census Tract level to investigate its relationship with gym density at a finer geographic scale.
+
+Let's explore what the data reveals!
+
+```{r load data}
 nyc_final_analysis <- readRDS(
-  here::here("demographic_analysis", "nyc_final_analysis.rds")
-)
-
-nta_summary <- nyc_final_analysis |>
-  summarise(
-    Number_of_NTAs = n(),
-    Total_Gyms = sum(gym_count),
-    Mean_Gym_Density = mean(gym_density),
-    Median_Gym_Density = median(gym_density)
-  )
-
-knitr::kable(
-  nta_summary,
-  digits = 3,
-  caption = "Summary of NTA-level Analysis"
+  here::here("demographic_analysis", "nyc_final_analysis.rds"))
+  
+tract_analysis <- readRDS(
+  here::here("demographic_analysis", "tract_analysis.rds")
 )
 ```
 
-### 1.2 Scatterplots
-```{r}
-```{r nta-scatterplots, class.source="fold-hide", fig.width=10, fig.height=8}
+## NTA-level Analysis
+
+### Exploring Bivariate Relationships
+
+How does gym density vary with different neighborhood characteristics?
+
+```{r nta-scatterplots, class.source="fold-hide", fig.width=12, fig.height=10}
 nta_plot_data <- nyc_final_analysis |>
   select(
+    gym_density,
     log_gym_density,
     poverty_rate,
     high_school_rate,
@@ -60,11 +55,26 @@ nta_plot_data <- nyc_final_analysis |>
     uninsured_rate
   ) |>
   pivot_longer(
-    cols = -log_gym_density,
+    cols = c(gym_density, log_gym_density),
+    names_to = "density_type",
+    values_to = "density"
+  ) |>
+  pivot_longer(
+    cols = c(
+      poverty_rate,
+      high_school_rate,
+      bachelors_rate,
+      uninsured_rate
+    ),
     names_to = "variable",
     values_to = "value"
   ) |>
   mutate(
+    density_type = recode(
+      density_type,
+      gym_density = "Raw Gym Density",
+      log_gym_density = "Log-transformed Gym Density"
+    ),
     variable = recode(
       variable,
       poverty_rate = "Poverty Rate",
@@ -76,34 +86,42 @@ nta_plot_data <- nyc_final_analysis |>
 
 ggplot(
   nta_plot_data,
-  aes(x = value, y = log_gym_density)
+  aes(x = value, y = density, color = variable)
 ) +
   geom_point(
-    color = "#3977A8",
     alpha = 0.6,
     size = 1.5
   ) +
-  facet_wrap(
-    ~ variable,
-    ncol = 2,
-    scales = "free_x"
+  facet_grid(
+    density_type ~ variable,
+    scales = "free"
   ) +
   theme_minimal(base_size = 11) +
   labs(
     title = "Gym Density and Socioeconomic Characteristics",
     x = "Socioeconomic Indicator (%)",
-    y = "Log(1 + Gym Density)"
+    y = "Gym Density"
   ) +
   theme(
-    plot.title = element_text(face = "bold"),
-    strip.text = element_text(face = "bold"),
+    plot.title = element_text(face = "bold", size = 20),
+    axis.title = element_text(size = 15),
+    axis.text = element_text(size = 11),
+    strip.text = element_text(face = "bold", size = 10.5),
+    panel.border = element_rect(
+      color = "grey70",
+      fill = NA,
+      linewidth = 0.8
+    ),
+    panel.spacing = unit(1.2, "lines"),
     panel.grid.minor = element_blank()
   )
 ```
-The scatterplot shows no clear linear relationship between bachelor's degree attainment and gym density across NYC Neighborhood Tabulation Areas. Most neighborhoods have relatively low gym density, regardless of their bachelor's degree attainment rates. A few observations exhibit substantially higher gym density than the majority, suggesting potential outliers that may influence the observed association. Further correlation analysis is needed to assess the strength and direction of the relationship.
-
+The scatterplots show that raw gym density is highly concentrated near zero across NYC Neighborhood Tabulation Areas, making it difficult to identify clear patterns in its relationship with socioeconomic characteristics. After applying a log transformation, the data show more visible trends, with a slight linear pattern emerging across the indicators. This suggests that the transformation helps reveal underlying variation in gym density that is less apparent in the raw data. However, the observed trends appear relatively weak, and further correlation analysis is needed to assess the strength and direction of these relationships.
 
 ### 3.3 Spearman Correlation
+
+To further investigate these patterns, we conducted Spearman's rank correlation analysis to assess the strength and direction of the monotonic associations between log-transformed gym density and four socioeconomic indicators: poverty rate, high school attainment rate, bachelor's attainment rate, and uninsured rate. This non-parametric method does not require the assumption of a linear relationship.
+
 ```{r nta-correlation, class.source="fold-hide"}
 nta_correlations <- tibble(
   variable = c(
@@ -137,10 +155,13 @@ nta_correlations <- tibble(
 knitr::kable(
   nta_correlations,
   digits = 4,
-  caption = "Spearman Correlations with Log-transformed Gym Density"
+  align = c("l", "c", "c"),
+  table.attr = 'style="width:100%;"'
 )
 ```
+The Spearman correlation analysis reveals different patterns of association between gym density and neighborhood socioeconomic characteristics across NYC NTAs. Bachelor's degree attainment rate shows the strongest positive association with log-transformed gym density `r round(nta_correlations |> filter(variable == "Bachelor's Attainment Rate") |> pull(rho), 4)`, followed by high school attainment rate `r round(nta_correlations |> filter(variable == "High School Attainment Rate") |> pull(rho), 4)`. In contrast, poverty rate `r round(nta_correlations |> filter(variable == "Poverty Rate") |> pull(rho), 4)` and uninsured rate `r round(nta_correlations |> filter(variable == "Uninsured Rate") |> pull(rho), 4)` show negative associations.
 
+All four associations are statistically significant (all p < 0.001). Overall, neighborhoods with higher educational attainment tend to have higher gym density, while neighborhoods with higher poverty and uninsured rates tend to have lower gym density. However, these correlations do not establish causal relationships.
 
 ### 3.4 Correlation Heatmap
 ```{r nta-heatmap, class.source="fold-hide", fig.width=7, fig.height=4}
@@ -282,52 +303,6 @@ Variance inflation factors (VIFs) ranged from 1.31 to 3.60, indicating no substa
 
 ### 4.1 Income and Gym Density
 ```{r tract-income-data, class.source="fold-hide", echo=TRUE}
-# Read Census Tract-level demographic data
-nyc_acs_analysis <- readRDS(
-  here::here("demographic_analysis", "nyc_acs_analysis.rds")
-)
-# Read Census Tract boundaries
-tract_geo <- readRDS(
-  here::here("descriptive_gym_analysis", "tract_geo.rds")
-)
-
-# Read cleaned gym data
-gym_clean <- readRDS(
-  here::here("descriptive_gym_analysis", "gym_clean.rds")
-)
-
-# Match gyms to Census Tracts
-gym_points <- st_as_sf(
-  gym_clean,
-  coords = c("lon", "lat"),
-  crs = 4326,
-  remove = FALSE
-) |>
-  st_transform(st_crs(tract_geo))
-
-gym_with_tract <- st_join(
-  gym_points,
-  tract_geo,
-  join = st_within,
-  left = TRUE
-)
-
-# Count gyms in each Census Tract
-gym_by_tract <- gym_with_tract |>
-  st_drop_geometry() |>
-  filter(!is.na(GEOID)) |>
-  count(GEOID, name = "gym_count")
-
-# Create Census Tract-level analysis dataset
-tract_analysis <- nyc_acs_analysis |>
-  filter(total_population > 0) |>
-  left_join(gym_by_tract, by = "GEOID") |>
-  mutate(
-    gym_count = replace_na(gym_count, 0L),
-    gym_density = gym_count / total_population * 1000,
-    log_gym_density = log1p(gym_density)
-  )
-
 # Select tracts with available income data
 income_data <- tract_analysis |>
   filter(!is.na(median_household_income))
