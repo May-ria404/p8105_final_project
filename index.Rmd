@@ -193,7 +193,9 @@ Click on the highlighted links or story cards above to jump to the topics that i
 
 ## Project Screencast
 
-
+<video width="100%" controls>
+<source src="video/2.mp4" type="video/mp4">
+</video>
 
 ## The Team
 [**Hongtong Lin**](https://github.com/hongtonglin): Investigated the story behind "[Staying Steady at 65+](falls.html)"; Set rules for Git workflow; Built the website framework and set the CSS skeleton.  
@@ -210,4 +212,4 @@ Click on the highlighted links or story cards above to jump to the topics that i
 
 
 <br>
-**Yixuan Li**
+[**Yixuan Li**](https://www.linkedin.com/in/yixuan-li-849788424/): Conducted the analysis for [What Shapes Gym Density](demo.html).
