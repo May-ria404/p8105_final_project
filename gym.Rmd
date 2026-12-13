@@ -8,28 +8,13 @@ output:
     self_contained: FALSE
 ---
 <style>
-.key-findings {
-border: 1.5px solid #C58F79;
-border-radius: 8px;
-padding: 20px;
-margin: 25px 0 30px 0;
-background-color: transparent;
-}
-
-.key-findings-title {
-font-size: 20px;
-font-weight: bold;
-color: #193B35;
-margin-bottom: 15px;
-}
-
 .finding-card {
 background-color: #E8E3D8;
 border-left: 4px solid #C58F79;
 padding: 13px 18px;
 border-radius: 4px;
 color: #193B35;
-font-size: 14px;
+font-size: 16px;
 line-height: 1.5;
 margin-bottom: 12px;
 }
@@ -39,7 +24,7 @@ margin-bottom: 0;
 }
 
 .finding-card strong {
-font-size: 15px;
+font-size: 16px;
 color: #193B35;
 }
 </style>
@@ -544,9 +529,7 @@ The histogram gives us a bigger picture of fitness facility availability across 
 
 In other words, **while some neighborhoods have plenty of options, others have much fewer fitness facilities relative to their population.**
 
-<div class="key-findings">
-
-<div class="key-findings-title">Key Findings</div>
+## Key Findings
 
 <div class="finding-card">
 <strong>Uneven Distribution:</strong> Fitness facilities are concentrated in Manhattan and Brooklyn.
@@ -560,7 +543,7 @@ In other words, **while some neighborhoods have plenty of options, others have m
 <strong>Unequal Access:</strong> Most neighborhoods have fewer than 1 facility per 10,000 residents.
 </div>
 </div>
-
+<br>
 But why is that? What makes some NYC neighborhoods have more gyms than others? Is it education, income, or maybe something else? I decided to take a closer look at these neighborhood characteristics to see what the data might tell me.
 
 Want to see what comes next? Keep scrolling to explore the [**next part**](demo.html) of our project!
