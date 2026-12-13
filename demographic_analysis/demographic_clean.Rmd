@@ -223,32 +223,6 @@ nyc_acs_clean = income_clean |>
   full_join(education_clean, by = c("GEOID", "NAME"))
 ```
 
-```{r}
-insurance_variables = c(
-  total_population = "B27001_001",
-
-  uninsured_male_1 = "B27001_005",
-  uninsured_male_2 = "B27001_008",
-  uninsured_male_3 = "B27001_011",
-  uninsured_male_4 = "B27001_014",
-  uninsured_male_5 = "B27001_017",
-  uninsured_male_6 = "B27001_020",
-  uninsured_male_7 = "B27001_023",
-  uninsured_male_8 = "B27001_026",
-  uninsured_male_9 = "B27001_029",
-
-  uninsured_female_1 = "B27001_033",
-  uninsured_female_2 = "B27001_036",
-  uninsured_female_3 = "B27001_039",
-  uninsured_female_4 = "B27001_042",
-  uninsured_female_5 = "B27001_045",
-  uninsured_female_6 = "B27001_048",
-  uninsured_female_7 = "B27001_051",
-  uninsured_female_8 = "B27001_054",
-  uninsured_female_9 = "B27001_057"
-)
-```
-
 Combine the data with population data
 ```{r}
 population_by_age_and_sex <- readRDS(

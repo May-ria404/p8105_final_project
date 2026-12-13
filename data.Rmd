@@ -96,7 +96,7 @@ boro = st_read("data_import/Borough_Boundaries_20261204.geojson", quiet = T)
 The 2020 NTA boundaries and NYC borough boundaries were obtained from NYC Open Data and imported into R using the `sf` package for subsequent spatial analysis.
 
 **3. Census Tract and NTA Integration**
-```{r eval=nzchar(Sys.getenv("CENSUS_API_KEY"))}
+```{r}
 v24 = load_variables(2024, "acs5")
 
 tract_geo = get_acs(
@@ -151,7 +151,7 @@ tract_geo = tract_geo|>
 2024 Census tract geometries and 2020 NTA boundaries were imported and transformed to the same projected coordinate system. A spatial intersection was performed to match census tracts with NTAs. For tracts overlapping multiple NTAs, the NTA with the largest overlapping area was assigned. Unmatched tracts were also identified.
 
 **4. Population data**
-```{r eval=nzchar(Sys.getenv("CENSUS_API_KEY"))}
+```{r}
 age_data <- get_acs(
   geography = "tract",
   table = "B01001",
@@ -208,7 +208,315 @@ population_total = age_data |>
 
 2024 ACS 5-year estimates were retrieved using the `tidycensus` package. The total population estimates and margins of error (MOEs) were extracted for each census tract for subsequent neighborhood-level analysis.
 <br>  
-<br>  
+
+## What Shapes Gym Density? Exploring Correlations!
+
+### Data Sources and Description
+
+The 2024 American Community Survey (ACS) 5-Year Estimates were retrieved directly from the U.S. Census Bureau using the tidycensus package in R. We extracted demographic and socioeconomic estimates at the Census Tract level for subsequent neighborhood-level analysis.
+
+```{r}
+acs_variables = load_variables(
+  year = 2024,
+  dataset = "acs5",
+  cache = TRUE
+)
+
+nyc_counties = c(
+  "New York",
+  "Bronx",
+  "Kings",
+  "Queens",
+  "Richmond"
+)
+```
+
+### Data Cleaning and Processing
+
+**1. Demographic Data**
+
+**1.1 Income Data: Median Household Income**
+```{r}
+income_raw = get_acs(
+  geography = "tract",
+  variables = c(
+    median_household_income = "B19013_001"
+  ),
+  state = "NY",
+  county = nyc_counties,
+  year = 2024,
+  survey = "acs5",
+  geometry = FALSE
+)
+
+income_clean = income_raw |>
+  select(
+    GEOID,
+    NAME,
+    estimate,
+    moe
+  ) |>
+  rename(
+    median_household_income = estimate,
+    income_moe = moe
+  ) |>
+  mutate(
+    median_household_income = as.numeric(median_household_income)
+  )
+
+```
+Median household income was retained at the Census Tract level and used to explore its relationship with gym density at a finer geographic scale.
+
+**1.2 Poverty Rate**
+```{r}
+poverty_raw = get_acs(
+  geography = "tract",
+  variables = c(
+    total_population = "B17001_001",
+    below_poverty = "B17001_002"
+  ),
+  state = "NY",
+  county = nyc_counties,
+  year = 2024,
+  survey = "acs5",
+  geometry = FALSE
+)
+
+poverty_clean = poverty_raw |>
+  select(GEOID, NAME, variable, estimate, moe) |>
+  pivot_wider(
+    names_from = variable,
+    values_from = c(estimate, moe),
+    names_glue = "{.value}_{variable}"
+  ) |>
+  mutate(
+    poverty_rate = estimate_below_poverty /
+      estimate_total_population,
+    poverty_rate = poverty_rate * 100
+  ) |>
+  select(
+    GEOID,
+    NAME,
+    estimate_total_population,
+    estimate_below_poverty,
+    poverty_rate
+  )
+
+```
+The poverty rate was calculated as the percentage of the population living below the poverty level, serving as an indicator of the neighborhood's economic disadvantage..
+
+**1.3 Insurance Data**
+```{r}
+insurance_variables = c(
+  total_population = "B27001_001",
+
+  uninsured_male_1 = "B27001_005",
+  uninsured_male_2 = "B27001_008",
+  uninsured_male_3 = "B27001_011",
+  uninsured_male_4 = "B27001_014",
+  uninsured_male_5 = "B27001_017",
+  uninsured_male_6 = "B27001_020",
+  uninsured_male_7 = "B27001_023",
+  uninsured_male_8 = "B27001_026",
+  uninsured_male_9 = "B27001_029",
+
+  uninsured_female_1 = "B27001_033",
+  uninsured_female_2 = "B27001_036",
+  uninsured_female_3 = "B27001_039",
+  uninsured_female_4 = "B27001_042",
+  uninsured_female_5 = "B27001_045",
+  uninsured_female_6 = "B27001_048",
+  uninsured_female_7 = "B27001_051",
+  uninsured_female_8 = "B27001_057",
+  uninsured_female_9 = "B27001_057"
+)
+
+insurance_raw = get_acs(
+  geography = "tract",
+  variables = insurance_variables,
+  state = "NY",
+  county = nyc_counties,
+  year = 2024,
+  survey = "acs5",
+  geometry = FALSE
+)
+
+insurance_clean = insurance_raw |>
+  select(GEOID, NAME, variable, estimate, moe) |>
+  pivot_wider(
+    names_from = variable,
+    values_from = c(estimate, moe),
+    names_glue = "{.value}_{variable}"
+  ) |>
+  mutate(
+    uninsured_population = rowSums(
+      across(starts_with("estimate_uninsured_"))
+    ),
+    uninsured_rate = uninsured_population /
+      estimate_total_population * 100
+  ) |>
+  select(
+    GEOID,
+    NAME,
+    estimate_total_population,
+    uninsured_population,
+    uninsured_rate
+  )
+```
+The uninsured rate, as an indicator of access to health insurance coverage, was calculated as the percentage of the total population without health insurance.
+
+**1.4 Education Rate**
+```{r}
+education_variables = c(
+  population_25plus = "B15003_001",
+  high_school = "B15003_017",
+  ged = "B15003_018",
+  some_college_1 = "B15003_019",
+  some_college_2 = "B15003_020",
+  associates = "B15003_021",
+  bachelors = "B15003_022",
+  masters = "B15003_023",
+  professional = "B15003_024",
+  doctorate = "B15003_025"
+)
+
+education_raw = get_acs(
+  geography = "tract",
+  variables = education_variables,
+  state = "NY",
+  county = nyc_counties,
+  year = 2024,
+  survey = "acs5",
+  geometry = FALSE
+)
+
+education_clean = education_raw |>
+  select(GEOID, NAME, variable, estimate, moe) |>
+  pivot_wider(
+    names_from = variable,
+    values_from = c(estimate, moe),
+    names_glue = "{.value}_{variable}"
+  ) |>
+  mutate(
+    high_school_or_higher =
+      estimate_high_school +
+      estimate_ged +
+      estimate_some_college_1 +
+      estimate_some_college_2 +
+      estimate_associates +
+      estimate_bachelors +
+      estimate_masters +
+      estimate_professional +
+      estimate_doctorate,
+
+    bachelors_or_higher =
+      estimate_bachelors +
+      estimate_masters +
+      estimate_professional +
+      estimate_doctorate,
+
+    high_school_rate = high_school_or_higher /
+      estimate_population_25plus * 100,
+
+    bachelors_rate = bachelors_or_higher /
+      estimate_population_25plus * 100
+  ) |>
+  select(
+    GEOID,
+    NAME,
+    estimate_population_25plus,
+    high_school_or_higher,
+    bachelors_or_higher,
+    high_school_rate,
+    bachelors_rate
+  )
+```
+We calculated the proportions of residents aged 25 and older with a high school education or higher and with a bachelor's degree or higher, respectively.
+
+**Data Combination**
+```{r}
+nyc_acs_clean = income_clean |>
+  full_join(poverty_clean, by = c("GEOID", "NAME")) |>
+  full_join(insurance_clean, by = c("GEOID", "NAME")) |>
+  full_join(education_clean, by = c("GEOID", "NAME"))
+
+population_by_age_and_sex <- readRDS(
+  here::here("descriptive_gym_analysis",
+             "population_by_age_and_sex.rds")
+)
+
+population_by_age <- readRDS(
+  here::here("descriptive_gym_analysis",
+             "population_by_age.rds")
+)
+
+population_total <- population_by_age |>
+  filter(category == "total") |>
+  select(
+    GEOID,
+    borough,
+    total_population = estimate,
+    population_moe = moe
+  )
+
+population_total <- population_total |>
+  mutate(
+    borough = stringr::str_trim(borough)
+  )
+
+nyc_acs_analysis <- nyc_acs_clean |>
+  select(
+    -estimate_total_population.x,
+    -estimate_total_population.y
+  ) |>
+  left_join(
+    population_total,
+    by = "GEOID"
+  )
+```
+The cleaned income, poverty, health insurance, and education datasets were combined into a single Census Tract-level dataset. We then incorporated total population estimates and margins of error (MOEs) from the population data to support subsequent demographic analysis.
+
+**Neighborhood-Level Data Aggregation**
+```{r}
+# Add Neighborhood information to Census Tract data
+tract_geo <- readRDS(
+  here::here("descriptive_gym_analysis",
+             "tract_geo.rds"))
+  
+# Create Census Tract to NTA crosswalk
+nyc_tract_nta <- tract_geo |>
+  st_drop_geometry() |>
+  select(GEOID, nta2020, ntaname, boroname, nta_status)
+
+# Save the crosswalk
+saveRDS(nyc_tract_nta, "nyc_tract_nta.rds")
+
+# Add NTA information to Census Tract demographic data
+nyc_neighborhood_data <- nyc_acs_analysis |>
+  left_join(nyc_tract_nta, by = "GEOID")
+
+# Aggregate Census Tracts into Neighborhoods
+nyc_neighborhood_data <- nyc_neighborhood_data |>
+ filter(!is.na(nta2020), nta_status == "Matched") |>
+  group_by(nta2020, ntaname, boroname) |>
+  summarise(
+    total_population = sum(total_population, na.rm = TRUE),
+    estimate_below_poverty = sum(estimate_below_poverty, na.rm = TRUE),
+    uninsured_population = sum(uninsured_population, na.rm = TRUE),
+    estimate_population_25plus = sum(estimate_population_25plus, na.rm = TRUE),
+    high_school_or_higher = sum(high_school_or_higher, na.rm = TRUE),
+    bachelors_or_higher = sum(bachelors_or_higher, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  mutate(
+    poverty_rate = estimate_below_poverty / total_population * 100,
+    uninsured_rate = uninsured_population / total_population * 100,
+    high_school_rate = high_school_or_higher / estimate_population_25plus * 100,
+    bachelors_rate = bachelors_or_higher / estimate_population_25plus * 100
+  )
+```
+Census Tract-level demographic data were linked to Neighborhood Tabulation Areas (NTAs) using a geographic crosswalk. We then aggregated population and demographic estimates to the NTA level and calculated corresponding poverty, uninsured, and educational attainment rates for neighborhood-level analysis. Median household income was retained at the Census Tract level, as tract-level medians cannot be directly aggregated to obtain a valid neighborhood-level median.
+<br>
 
 ## CUIMC Gym Finder {#cuimc-student-gym-finder}
 
@@ -267,113 +575,4 @@ In the fall investigation section, the following data sources are used:\
 - 59 rows in total. One row per district with fall counts, fall rates per 10k for each exercise type, and the three demographic census percentages.  
 
 <br>  
-<br>
-
-
-## Diabetes & Gym Access
-
-### Data Source and Description
-
-The diabetes and fitness accessibility analysis draws on four primary data sources.
-
-1. [CDC PLACES: Census Tract Data, 2025 Release](https://data.cdc.gov/d/yjkw-uj5s). This dataset provides tract-level estimates of diagnosed diabetes prevalence among adults aged 18 and older, corresponding 95% confidence intervals, and adult population counts.
-
-2. [2020 Census Centers of Population](https://www.census.gov/geographies/reference-files/2020/geo/2020-centers-population.html). Population-weighted geographic centers represent the spatial distribution of residents within each census tract and serve as the starting points for distance calculations.
-
-3. [OpenStreetMap](https://www.openstreetmap.org/). The project's cleaned fitness facility inventory provides geographic coordinates and facility classifications for identifying commercial gyms.
-
-4. [NYC Parks Recreation Centers](https://github.com/anna-yl6377/p8105_final_project/blob/main/data_import/fall_prevention/processed/rec_centers_sites.csv). The shared recreation center inventory contains 37 public recreation centers across NYC.
-
-The 2024 census tract boundaries prepared in the geographic analysis section were also used for spatial matching and visualization.
-
-<hr>
-
-### Data Cleaning and Processing
-
-*Please refer to **[Diabetes Prevalence Data Preparation](https://github.com/anna-yl6377/p8105_final_project/blob/main/diabetes/diabetes_prevalence_01.Rmd)** and **[Fitness Accessibility Analysis](https://github.com/anna-yl6377/p8105_final_project/blob/main/diabetes/fitness_access_02.Rmd)** for the complete data cleaning and spatial analysis code.*
-
-**1. Diabetes prevalence data**
-
-- The national CDC PLACES dataset was restricted to the five NYC boroughs using county FIPS codes. Adult population counts, crude diabetes prevalence estimates, and corresponding 95% confidence intervals were retained.
-
-- Geographic identifiers were stored as character strings to preserve their 11-digit format. Population counts and prevalence estimates were converted to numeric values, followed by checks for missing values, duplicate identifiers, and invalid estimates.
-
-- Census tract boundaries and diabetes estimates were matched using `GEOID`. Of the 2,327 NYC census tracts, 2,231 had matched diabetes estimates. The remaining 96 tracts were retained for mapping but excluded from the accessibility analysis.
-
-```{r diabetes-tract-matching, echo=TRUE}
-# Match cleaned diabetes estimates to census tract boundaries
-
-diabetes_clean <- readRDS(
-  "data_import/diabetes/diabetes_nyc_clean.rds"
-)
-
-diabetes_shapes <- readRDS(
-  "descriptive_gym_analysis/tract_geo.rds"
-)
-
-diabetes_map_data <- diabetes_shapes |>
-  dplyr::left_join(diabetes_clean, by = c("GEOID" = "geoid"))
-
-# Verify unique identifiers and complete matching of CDC estimates
-
-stopifnot(
-  !anyDuplicated(diabetes_map_data$GEOID),
-  sum(!is.na(diabetes_map_data$diabetes_prev)) == nrow(diabetes_clean)
-)
-```
-
-**2. Fitness facility classification**
-
-- Commercial gyms were identified using the OpenStreetMap `fitness_centre` tag. YMCA and Jewish Community Center (JCC) records were excluded using facility names and OpenStreetMap identifiers.
-
-- The resulting inventory included 670 commercial gym records and 37 public recreation centers.
-
-- Facility coordinates were converted into spatial points and matched to census tract boundaries using `st_join()` and `st_within()` from the `sf` package. Each facility was checked for missing or duplicate tract assignments.
-
-**3. Spatial accessibility measures**
-
-- The 2020 Census population-weighted mean center of each tract served as the origin for distance calculations. These centers reflect the residential distribution of the general population within each tract.
-
-- All spatial layers used for distance calculations were transformed to UTM Zone 18N (EPSG 32618) to calculate straight-line distances in meters, subsequently converted to kilometers.
-
-- Commercial gym availability was measured using the number of gyms within each tract and the number of gyms per 10,000 adult residents.
-
-- Geographic accessibility was measured under two scenarios: commercial gyms alone and commercial gyms combined with public recreation centers. Both scenarios allowed access to facilities across tract boundaries.
-
-- Distance reduction was calculated by subtracting the distance to the nearest facility of either type from the distance to the nearest commercial gym. A positive value indicates that a public recreation center provided a closer option.
-
-**4. Master Table**
-
-- The final analytical dataset contains 2,231 rows, with one row per census tract. Variables include adult population, estimated diabetes prevalence, commercial gym counts and density, nearest facility distances, and distance reductions associated with public recreation centers.
-
-- Tracts were divided into four approximately equal groups according to diabetes prevalence using `ntile()`. These quartiles support comparisons of fitness accessibility across different levels of diabetes burden.
-
-- Remaining geographic access gaps were identified as tracts in the highest quartile of both diabetes prevalence and distance to the nearest facility after including public recreation centers.
-
-```{r diabetes-access-validation, echo=TRUE}
-# Load the final tract-level analytical dataset
-
-diabetes_access <- readRDS(
-  "data_import/diabetes/tract_fitness_access.rds"
-)
-
-# Validate tract identifiers and accessibility measures
-
-with(diabetes_access, {
-  stopifnot(
-    nrow(diabetes_access) == 2231,
-    !anyDuplicated(GEOID),
-    !anyNA(diabetes_access),
-    all(adult_population > 0),
-    all(gyms_per_10k_adults ==
-          10000 * n_commercial_gym / adult_population),
-    all(nearest_any_km ==
-          pmin(nearest_commercial_km, nearest_public_km)),
-    all(distance_saved_km ==
-          nearest_commercial_km - nearest_any_km)
-  )
-})
-```
-
-<br>
 <br>
